@@ -55,6 +55,13 @@ git add libs/axk && git commit -m "chore(axk): bump to v0.1.0"
 git submodule update --init --recursive
 ```
 
+## 文档
+
+| 语言 | 文档 |
+|---|---|
+| 中文 | [docs/porting.zh.md](docs/porting.zh.md) —— 适配说明：两张契约表、实现要点、头文件查找、验收清单 |
+| English | [docs/porting.md](docs/porting.md) —— Porting guide |
+
 ## 校验
 
 - `MANIFEST.json` 里每个文件都有 SHA256，产品仓 `tools/preflight.py` 会自动逐文件比对；
