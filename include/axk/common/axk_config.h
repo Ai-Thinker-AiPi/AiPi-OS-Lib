@@ -1,0 +1,46 @@
+/**
+ * @file    axk_config.h
+ * @brief   系统容量上限与版本号；全部静态定长，运行期不做动态分配
+ * @author  Ai-Thinker AiPi 团队
+ * @date    2026-12-03
+ */
+#ifndef AXK_CONFIG_H
+#define AXK_CONFIG_H
+
+/** @brief 系统版本：主 */
+#define AXK_VERSION_MAJOR       0
+
+/** @brief 系统版本：次 */
+#define AXK_VERSION_MINOR       1
+
+/** @brief 系统版本：修订 */
+#define AXK_VERSION_PATCH       0
+
+/** @brief 系统版本字符串，与 git tag 对应 */
+#define AXK_VERSION_STRING      "0.1.0-dev"
+
+/** @brief 运行文件格式版本 */
+#define AXK_PROG_VERSION        1
+
+/** @brief 单程序最大指令条数 */
+#define AXK_IR_MAX              256
+
+/** @brief 求值栈深度 */
+#define AXK_STACK_MAX           16
+
+/** @brief 变量槽个数 */
+#define AXK_VAR_MAX             32
+
+/** @brief 单程序能力引用表容量 */
+#define AXK_PROG_CAP_MAX        32
+
+/** @brief 运行时能力注册表容量 */
+#define AXK_DESC_MAX            64
+
+/** @brief 能力名长度（含结尾零），仅用于诊断与日志 */
+#define AXK_CAP_NAME_LEN        24
+
+/** @brief 单次执行的指令步数上限，防止死循环占死 CPU */
+#define AXK_VM_MAX_STEPS        10000UL
+
+#endif /* AXK_CONFIG_H */

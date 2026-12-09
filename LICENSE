@@ -1,21 +1,39 @@
-MIT License
+AiPi-OS 专有软件许可
 
-Copyright (c) 2026 Ai-Thinker AiPi
+版权所有 (C) 2026 深圳市安信可科技有限公司（Ai-Thinker）。保留所有权利。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+本仓库及其全部源码、文档、图纸、二进制产物（以下合称“本软件”）为
+深圳市安信可科技有限公司的专有资产与商业秘密，是本产品线的技术制高点与
+战略核心，不对外开放源码。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+一、许可范围
+  1. 仅限安信可内部员工，以及经书面授权的合作方，在授权项目范围内使用；
+  2. 仅可通过公司指定的私有代码仓库，以子仓库（git submodule）方式被
+     产品仓库引用；
+  3. 使用范围以授权项目为限，不得超出。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+二、禁止行为
+  未经本公司事先书面许可，任何单位或个人不得：
+  1. 复制、传播、公开、镜像、上传至任何公开代码托管平台；
+  2. 修改、翻译、反编译、反向工程、拆分或创作衍生作品；
+  3. 以任何形式向第三方提供源代码、目标代码、接口文档或测试数据；
+  4. 将本软件用于授权项目以外的产品或服务。
+
+三、权属
+  本软件的全部知识产权归深圳市安信可科技有限公司所有。本许可不转让任何
+  所有权，亦不授予任何商标、专利的默示许可。
+
+四、免责
+  本软件按“现状”提供，不附带任何明示或默示担保。因使用本软件产生的
+  任何直接或间接损失，本公司不承担责任。
+
+五、违约
+  违反本许可即构成侵权，本公司将依法追究法律责任。
+
+六、适用法律
+  本许可适用中华人民共和国法律，争议由深圳市有管辖权的人民法院管辖。
+
+如有授权、合作或法务问题，请联系：法务部 / 产品线负责人。
+
+--------------------------------------------------------------------------------
+注：本文件为工程侧起草的专有声明，落版对外前须经法务审阅定稿。
