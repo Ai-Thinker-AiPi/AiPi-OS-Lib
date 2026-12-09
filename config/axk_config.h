@@ -47,7 +47,8 @@
 #define AXK_WITH_MEMPOOL        1
 
 /* ---------------- 行为开关 ---------------- */
-#define AXK_LOG_LEVEL_DEFAULT   2       /* 0=ERROR 1=WARN 2=INFO 3=DBG */
-#define AXK_ASSERT_ENABLE       1       /* 参数非法时断言；量产可关 */
+/* 日志级别：0 仅启动横幅 / 1 ERR / 2 WARN / 3 INFO / 4 DBG。
+ * 由构建系统定义 AXK_CONFIG_LOG_LEVEL 注入（cmake -DAXK_LOG_LEVEL=n），
+ * 不在此处写死——出货版与排障版共用同一份头文件。 */
 
 #endif /* AXK_USER_CONFIG_H */
