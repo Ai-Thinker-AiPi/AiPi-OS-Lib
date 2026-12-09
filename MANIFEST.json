@@ -1,16 +1,16 @@
 {
-  "artifact": "aipi-os-core-beta-v0.0.2-bl618-freertos",
+  "artifact": "aipi-os-core-beta-v0.0.3-bl618-freertos",
   "kind": "core",
-  "version": "beta-v0.0.2 9100b2c 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums sdk=v2.3.40",
-  "tag": "beta-v0.0.2",
-  "commit": "9100b2c",
-  "release_tag": "aipi-os-beta-v0.0.2",
+  "version": "beta-v0.0.3 874c6ec 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums sdk=v2.3.40",
+  "tag": "beta-v0.0.3",
+  "commit": "874c6ec",
+  "release_tag": "aipi-os-beta-v0.0.3",
   "sdk": "v2.3.40",
   "generated": "2026-12-09",
   "files": {
     "LICENSE": "95eaf86845fae44cb0e5dea02f9b6a76bb34a701f0156e3fec340c6ebcab85d8",
-    "SYMBOLS.md": "a2386809b4c908298788a8e14545b16e2e8c969a8588bdced0a2c3b460a508dc",
-    "VERSION": "ace980f12e5f791f79a98c63c9d01e75c34e046b8a7018826084b550aad5591f",
+    "SYMBOLS.md": "3e7dae08e821844f88d26cf8382027b84452286c6db91b6e93159d34eb9dea91",
+    "VERSION": "b1d3994edcf49f013e635a845aa38f910f3c53f0cd16a352e0146baf01a23acc",
     "config/axk_config.h": "e2bb7b2fe4eeb12117c5b7bfce42e52bf4bfb35cdb348e0fc4727204f41cd147",
     "include/axk/common/axk_abi.h": "0a62b169b522dcdba6e5320155eb5d9e6e78bcfce1d9a79609aca848de254ebf",
     "include/axk/common/axk_config.h": "ec59b21843d49ceb3a7d0ca98c0bd5383ebad2aa14dd73cad3362201c5c49eab",
@@ -25,6 +25,10 @@
     "include/axk/kernel/axk_mempool.h": "bddc9eb91d115d9add7c53d7495279c8e9c50b1af9e2673a11fd173242ff7cbe",
     "include/axk/kernel/axk_osal.h": "2e68a444e32142605d3e34cf58637d4c7f13ada76544686b913a742851635737",
     "include/axk/platform/axk_port.h": "179fd624a9704e395fd3869cc1e04681aaa36add4f8808d33384427f702d83da",
-    "lib/libaxk_core.a": "abd2d5ab670727c544a0553677f9e067600996593f4c038aa898aadb39301f07"
+    "lib/libaxk_core.a": "abd2d5ab670727c544a0553677f9e067600996593f4c038aa898aadb39301f07",
+    "port_sample/CMakeLists.txt": "d01278b37ad23a0817f7ef6745cdfbcab3242648489888076268bcd9b6b7ef58",
+    "port_sample/README.md": "0c8db04b23273f7a662cfebfd7e666070eeb160197edc001c2098ffd78e70071",
+    "port_sample/aipi_os_osal_sample.c": "76293ae76b3a53e244930ee5933ec2ce2154d4cc037ad46aebb3b391d031f4ee",
+    "port_sample/aipi_os_port_sample.c": "6eb7ceee7dabc3d70efb72fbfe23b14de67997f140f5740d555cc1240e1d12e7"
   }
 }
