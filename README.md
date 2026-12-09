@@ -18,11 +18,20 @@
 lib/libaxk_core.a          内核静态库（装载器 / VM / 能力表 / ABI 标记 / 事件 / 邮箱 / 内存池）
 include/axk/**             公共头文件（common / execution / kernel / platform）
 config/axk_config.h        冻结的端口配置（OPQ 88/88/96/96、任务 6、队列 8、定时器 8）
-VERSION                    版本行
-MANIFEST.json              逐文件 SHA256 + tag / commit / release_tag / sdk
-SYMBOLS.md                 导出 / 未定义符号清单
-LICENSE                    专有许可
+port_sample/               平台适配层示例（g_axk_port 9 函数 + g_axk_osal 31 接口 + CMake 头文件查找）
+VERSION · MANIFEST.json · SYMBOLS.md · LICENSE
 ```
+
+**`port_sample/` 怎么用**
+
+```bash
+cp -r libs/axk/port_sample port          # 拷成自己的适配层
+# 逐个填 TODO；头文件从 libs/axk/include 取，不要自己抄一份
+```
+
+头文件查找是两级的：`port_sample/CMakeLists.txt` 用 `find_path` 依次探测
+`../include`、`../libs/axk/include`，找不到直接 `FATAL_ERROR` 报"该放哪"；
+每个 `.c` 顶部再用 `__has_include` 兜底，缺头文件时 `#error` 指出该加哪个 `-I`。
 
 ## 用法：作为 submodule
 
