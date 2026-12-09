@@ -34,25 +34,41 @@
  */
 void axk_boot_banner(void);
 
-#define AXK_LOGE(...)                                                           \
-    do {                                                                        \
-        if (AXK_LOG_LEVEL >= 1) { g_axk_port->log_printf(AXK_LOG_ERROR, __VA_ARGS__); }   \
+/*
+ * 级别不足时宏展开为空：不仅省代码，也不引入 g_axk_port 符号引用，
+ * 这样 release 版内核可独立链接（测试/仿真无需平台表）。
+ * 级别够时直接调端口变参接口——格式化与落地都在端口，内核不做格式化。
+ */
+#define AXK_LOG_AT(level_const, threshold, ...)                                     \
+    do {                                                                            \
+        if ((AXK_LOG_LEVEL >= (threshold)) && (g_axk_port != NULL) &&                \
+            (g_axk_port->log_printf != NULL)) {                                      \
+            g_axk_port->log_printf((level_const), __VA_ARGS__);                      \
+        }                                                                            \
     } while (0)
 
-#define AXK_LOGW(...)                                                           \
-    do {                                                                        \
-        if (AXK_LOG_LEVEL >= 2) { g_axk_port->log_printf(AXK_LOG_WARN, __VA_ARGS__); }    \
-    } while (0)
+#if AXK_LOG_LEVEL >= 1
+#define AXK_LOGE(...)   AXK_LOG_AT(AXK_LOG_ERROR, 1, __VA_ARGS__)
+#else
+#define AXK_LOGE(...)   do { } while (0)
+#endif
 
-#define AXK_LOGI(...)                                                           \
-    do {                                                                        \
-        if (AXK_LOG_LEVEL >= 3) { g_axk_port->log_printf(AXK_LOG_INFO, __VA_ARGS__); }    \
-    } while (0)
+#if AXK_LOG_LEVEL >= 2
+#define AXK_LOGW(...)   AXK_LOG_AT(AXK_LOG_WARN, 2, __VA_ARGS__)
+#else
+#define AXK_LOGW(...)   do { } while (0)
+#endif
 
-/** @brief 运行节点日志：release 下被完全编译掉 */
-#define AXK_LOGD(...)                                                           \
-    do {                                                                        \
-        if (AXK_LOG_LEVEL >= 4) { g_axk_port->log_printf(AXK_LOG_DBG, __VA_ARGS__); }     \
-    } while (0)
+#if AXK_LOG_LEVEL >= 3
+#define AXK_LOGI(...)   AXK_LOG_AT(AXK_LOG_INFO, 3, __VA_ARGS__)
+#else
+#define AXK_LOGI(...)   do { } while (0)
+#endif
+
+#if AXK_LOG_LEVEL >= 4
+#define AXK_LOGD(...)   AXK_LOG_AT(AXK_LOG_DBG, 4, __VA_ARGS__)
+#else
+#define AXK_LOGD(...)   do { } while (0)
+#endif
 
 #endif /* AXK_LOG_H */

@@ -1,10 +1,10 @@
 {
-  "artifact": "aipi-os-core-beta-v0.0.7-bl618-freertos",
+  "artifact": "aipi-os-core-beta-v0.0.8-bl618-freertos",
   "kind": "core",
-  "version": "beta-v0.0.7 1e30bd8 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40",
-  "tag": "beta-v0.0.7",
-  "commit": "1e30bd8",
-  "release_tag": "aipi-os-beta-v0.0.7",
+  "version": "beta-v0.0.8 589162f 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40",
+  "tag": "beta-v0.0.8",
+  "commit": "589162f",
+  "release_tag": "aipi-os-beta-v0.0.8",
   "sdk": "v2.3.40",
   "log_level": "0",
   "elf_flags": "0x5, RVC, double-float ABI",
@@ -12,15 +12,15 @@
   "generated": "2026-12-09",
   "files": {
     "LICENSE": "7c433141f6db170f92b31a4bbd87de64c415f94927c2f3dc64c48ec2a0687bdd",
-    "SYMBOLS.md": "61569470a250002f115fd6f57f7cedafb3b878d09f0d2cade14e937d2bb5fc4b",
-    "VERSION": "9257b9e5fe39620382823fd43cc79cb08fdf73a0e362c04cd8100249d2e9de63",
+    "SYMBOLS.md": "50f45ee8f82c6d64277502bc59602aa8b78f67673a851ba4aec4fd54fe148dff",
+    "VERSION": "747bf1da24f43bbb843e75174b0482e070a9face5177f4c09f07531d201409c0",
     "config/axk_config.h": "fea95ac308529db96bae9eaa97d2b754ab2deda108a0799fe8f02163c698f0e7",
     "docs/porting.md": "2c0a88d700e86c6f6bcda9280f2280a2d18b366855528d458c40bec598638723",
     "docs/porting.zh.md": "317731a6e5fccbec1608e568b1b1b111a6fb1a801fe8cad2d7ab61f622115ff2",
     "include/axk/common/axk_abi.h": "0a62b169b522dcdba6e5320155eb5d9e6e78bcfce1d9a79609aca848de254ebf",
     "include/axk/common/axk_config.h": "ec59b21843d49ceb3a7d0ca98c0bd5383ebad2aa14dd73cad3362201c5c49eab",
     "include/axk/common/axk_errcode.h": "0c92db3f2da1f5be93c4aac46c874188e1ac1b64451eba1163b5b3c758a65eaf",
-    "include/axk/common/axk_log.h": "6bc1e739119c00fd966e1f2161d6901a5642e473d6b97eaf3af45d0cd0831359",
+    "include/axk/common/axk_log.h": "fe14a232d6987d8e0605fd0eadab662e5e997c03a66916db5991768adceccacb",
     "include/axk/execution/axk_cap.h": "670ec9ef2884846ba781eb54b3a39a85f432d1d744947089a31e0b56de5b5513",
     "include/axk/execution/axk_ddcp.h": "f5607d1121463b9e6b7f716a1393ccb90d730f5f05351538f819f4cd65d122b1",
     "include/axk/execution/axk_prog.h": "4d93667b500c06f8e837055a63119cc71704c321d29fee51de00338008f51a5c",
@@ -31,10 +31,10 @@
     "include/axk/kernel/axk_mempool.h": "bddc9eb91d115d9add7c53d7495279c8e9c50b1af9e2673a11fd173242ff7cbe",
     "include/axk/kernel/axk_osal.h": "21975053da0c3a2dd48a3262acb778489346e03f1f48f0faea9cbae6819ff950",
     "include/axk/platform/axk_port.h": "8cb966b4c2cfacf5f8bb1dac0a6bf2d033faddf6c6a3d976fd4f95e4a5e2f581",
-    "lib/libaxk_core.a": "5af8021cfd9bf8c365942f4f658d21c764a155bd413e640271cb620bfb630169",
+    "lib/libaxk_core.a": "22819ed0bbb0a591ab2ec48c1fc9c9b90e42bee70e85e83bb7bdaa3b4921e48f",
     "port_sample/CMakeLists.txt": "d01278b37ad23a0817f7ef6745cdfbcab3242648489888076268bcd9b6b7ef58",
     "port_sample/README.md": "0c8db04b23273f7a662cfebfd7e666070eeb160197edc001c2098ffd78e70071",
-    "port_sample/aipi_os_osal_sample.c": "76293ae76b3a53e244930ee5933ec2ce2154d4cc037ad46aebb3b391d031f4ee",
-    "port_sample/aipi_os_port_sample.c": "2727dd809ef2859b68b4e334f8033741cda56e7b57dcb19f9f45bd763bf5f178"
+    "port_sample/aipi_os_osal_sample.c": "ed12fcaaeab9e193e85a33aa36a7b9d7c7141b5cc8e5ad16f97af8ca721cb5ac",
+    "port_sample/aipi_os_port_sample.c": "c0a1dc2911b20f0065d5509e8b31a9fd25b17584bf757e7825a4d0d75bbc1d72"
   }
 }

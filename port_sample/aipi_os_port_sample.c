@@ -16,14 +16,24 @@
 
 #include "axk/platform/axk_port.h"
 
-/* --- 1/9 单调时钟（微秒） ------------------------------------------------- */
+/**
+ * @brief 读取微秒时钟
+ *
+ * @return     uint64_t 见端口实现
+ */
 static uint64_t sample_now_us(void)
 {
     /* TODO: 例：bflb_mtimer_get_time_us() */
     return 0U;
 }
 
-/* --- 2/9 日志输出（printf 语义；格式化与落地都在端口，内核不内置打印） ----- */
+/**
+ * @brief 按 printf 语义输出一行日志
+ *
+ * @param[in] level                  日志级别
+ * @param[in] *fmt                   格式串
+ * @return     无
+ */
 static void sample_log_printf(axk_log_level_t level, const char *fmt, ...)
 {
     static const char tag[] = {'E', 'W', 'I', 'D'};
@@ -37,7 +47,15 @@ static void sample_log_printf(axk_log_level_t level, const char *fmt, ...)
     printf("\r\n");
 }
 
-/* --- 3/9 打开通道 --------------------------------------------------------- */
+/**
+ * @brief 打开逻辑通道
+ *
+ * @param[in] chan                   通道号
+ * @param[in] baud                   波特率
+ * @return     int32_t 操作结果
+ *             - AXK_OK: 成功
+ *             - AXK_ERROR: 参数非法或底层失败
+ */
 static int32_t sample_chan_open(uint8_t chan, uint32_t baud)
 {
     (void)chan;
@@ -46,7 +64,16 @@ static int32_t sample_chan_open(uint8_t chan, uint32_t baud)
     return AXK_ERROR;
 }
 
-/* --- 4/9 通道发送 --------------------------------------------------------- */
+/**
+ * @brief 向通道发送字节
+ *
+ * @param[in] chan                   通道号
+ * @param[in] *buf                   缓冲指针
+ * @param[in] len                    字节长度
+ * @return     int32_t 操作结果
+ *             - AXK_OK: 成功
+ *             - AXK_ERROR: 参数非法或底层失败
+ */
 static int32_t sample_chan_send(uint8_t chan, const uint8_t *buf, uint16_t len)
 {
     (void)chan;
@@ -55,7 +82,16 @@ static int32_t sample_chan_send(uint8_t chan, const uint8_t *buf, uint16_t len)
     return AXK_ERROR;
 }
 
-/* --- 5/9 通道接收（非阻塞，返回实际字节数） ------------------------------- */
+/**
+ * @brief 从通道非阻塞接收字节
+ *
+ * @param[in] chan                   通道号
+ * @param[in] *buf                   缓冲指针
+ * @param[in] len                    字节长度
+ * @return     int32_t 操作结果
+ *             - AXK_OK: 成功
+ *             - AXK_ERROR: 参数非法或底层失败
+ */
 static int32_t sample_chan_recv(uint8_t chan, uint8_t *buf, uint16_t len)
 {
     (void)chan;
@@ -64,7 +100,16 @@ static int32_t sample_chan_recv(uint8_t chan, uint8_t *buf, uint16_t len)
     return 0;
 }
 
-/* --- 6/9 Flash 读 --------------------------------------------------------- */
+/**
+ * @brief 读 Flash
+ *
+ * @param[in] addr                   Flash 地址
+ * @param[in] *buf                   缓冲指针
+ * @param[in] len                    字节长度
+ * @return     int32_t 操作结果
+ *             - AXK_OK: 成功
+ *             - AXK_ERROR: 参数非法或底层失败
+ */
 static int32_t sample_flash_read(uint32_t addr, void *buf, uint32_t len)
 {
     (void)addr;
@@ -73,7 +118,16 @@ static int32_t sample_flash_read(uint32_t addr, void *buf, uint32_t len)
     return AXK_ERROR;
 }
 
-/* --- 7/9 Flash 写（返回值必须反映真实落盘结果） --------------------------- */
+/**
+ * @brief 写 Flash
+ *
+ * @param[in] addr                   Flash 地址
+ * @param[in] *buf                   缓冲指针
+ * @param[in] len                    字节长度
+ * @return     int32_t 操作结果
+ *             - AXK_OK: 成功
+ *             - AXK_ERROR: 参数非法或底层失败
+ */
 static int32_t sample_flash_write(uint32_t addr, const void *buf, uint32_t len)
 {
     (void)addr;
@@ -82,7 +136,15 @@ static int32_t sample_flash_write(uint32_t addr, const void *buf, uint32_t len)
     return AXK_ERROR;
 }
 
-/* --- 8/9 Flash 擦除 ------------------------------------------------------- */
+/**
+ * @brief 擦除 Flash
+ *
+ * @param[in] addr                   Flash 地址
+ * @param[in] len                    字节长度
+ * @return     int32_t 操作结果
+ *             - AXK_OK: 成功
+ *             - AXK_ERROR: 参数非法或底层失败
+ */
 static int32_t sample_flash_erase(uint32_t addr, uint32_t len)
 {
     (void)addr;
@@ -90,7 +152,11 @@ static int32_t sample_flash_erase(uint32_t addr, uint32_t len)
     return AXK_ERROR;
 }
 
-/* --- 9/9 软复位 ----------------------------------------------------------- */
+/**
+ * @brief 复位端口状态
+ *
+ * @return     无
+ */
 static void sample_reset(void)
 {
     /* TODO: 例：bflb_soc_reboot() */
