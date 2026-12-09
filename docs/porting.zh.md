@@ -39,7 +39,7 @@ target_link_libraries(your_fw PRIVATE ${CMAKE_SOURCE_DIR}/libs/axk/lib/libaxk_co
 | 函数 | 契约 | BL618 上怎么落 |
 |---|---|---|
 | `now_us` | 单调时钟，微秒 | `bflb_mtimer_get_time_us()` |
-| `log_write` | 写一行日志，换行由实现负责 | `printf` / UART0 |
+| `log_printf` | 日志输出（**printf 语义**）：格式化与落地都在端口，内核不内置打印、不留缓冲 | `vprintf` / UART0 / ITM |
 | `chan_open` | `HOST` / `PLUGIN` / `LOG` | USB CDC、UART2、UART0 |
 | `chan_send` | 阻塞发送 | 同上 |
 | `chan_recv` | **非阻塞**，返回实收字节数 | 同上 |
@@ -63,6 +63,9 @@ target_link_libraries(your_fw PRIVATE ${CMAKE_SOURCE_DIR}/libs/axk/lib/libaxk_co
 1. **只做静态存储。** `axk_mutex_t`、`axk_sem_t`、`axk_queue_t`、`axk_timer_t` 里的 `opq` 字节数组就是放原生对象的地方；不变式 `AXK_*_OPQ >= sizeof(原生对象) + 1`。禁止动态分配。
 2. **超时语义。** 超时返回 `AXK_TIMEOUT`，失败返回 `AXK_ERROR`；上层对两者的重试策略不同，不要混用。
 3. **中断纪律。** 中断里只调 `*_isr` 成员，单次 ≤ 50 µs，不解析协议帧。
+3.1 **日志级别是外部配置。** 头文件只读 `AXK_CONFIG_LOG_LEVEL`（0 只打启动横幅 / 1 ERR / 2 WARN / 3 INFO / 4 DBG），
+   由你的构建系统定义，**不需要改 AiPi-OS 源码**：内核侧 `cmake -DAXK_LOG_LEVEL=n`，
+   制品侧 `AXK_LOG_LEVEL=n make -C sdk ...`，产品侧 `-DAXK_CONFIG_LOG_LEVEL=n`。
 4. **临界区**短、不阻塞、不在里面发队列。
 5. **统一时间源。** `port.now_us` 与 `osal.now_us/now_ms` 必须同源，否则轨迹时间戳与超时判断会互相打架。
 6. **句柄代际。** 槽位回收再分配时递增代际号，让过期句柄报错而不是指向新对象。

@@ -11,6 +11,9 @@
 #  endif
 #endif
 
+#include <stdarg.h>
+#include <stdio.h>
+
 #include "axk/platform/axk_port.h"
 
 /* --- 1/9 单调时钟（微秒） ------------------------------------------------- */
@@ -20,12 +23,18 @@ static uint64_t sample_now_us(void)
     return 0U;
 }
 
-/* --- 2/9 日志输出（实现方负责换行） -------------------------------------- */
-static void sample_log_write(axk_log_level_t level, const char *text)
+/* --- 2/9 日志输出（printf 语义；格式化与落地都在端口，内核不内置打印） ----- */
+static void sample_log_printf(axk_log_level_t level, const char *fmt, ...)
 {
-    (void)level;
-    (void)text;
-    /* TODO: 例：printf("[%d] %s\r\n", (int)level, text); */
+    static const char tag[] = {'E', 'W', 'I', 'D'};
+    va_list ap;
+
+    /* TODO: 换成目标端输出（UART / ITM / USB CDC / RTT 均可） */
+    printf("[%c] ", tag[(level <= AXK_LOG_DBG) ? (int)level : 3]);
+    va_start(ap, fmt);
+    vprintf(fmt, ap);
+    va_end(ap);
+    printf("\r\n");
 }
 
 /* --- 3/9 打开通道 --------------------------------------------------------- */
@@ -90,7 +99,7 @@ static void sample_reset(void)
 /* --- 表 ------------------------------------------------------------------- */
 static const axk_port_t g_sample_port = {
     .now_us      = sample_now_us,
-    .log_write   = sample_log_write,
+    .log_printf  = sample_log_printf,
     .chan_open   = sample_chan_open,
     .chan_send   = sample_chan_send,
     .chan_recv   = sample_chan_recv,

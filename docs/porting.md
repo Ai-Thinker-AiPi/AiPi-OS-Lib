@@ -39,7 +39,7 @@ The kernel is platform-neutral: it references exactly one symbol, `g_axk_osal`. 
 | Function | Contract | BL618 hint |
 |---|---|---|
 | `now_us` | monotonic clock, µs | `bflb_mtimer_get_time_us()` |
-| `log_write` | one line, implementation adds newline | `printf` / UART0 |
+| `log_printf` | printf semantics: formatting **and** output live in the port; the kernel keeps no buffer and does no formatting | `vprintf` / UART0 / ITM |
 | `chan_open` | `HOST` / `PLUGIN` / `LOG` | USB CDC, UART2, UART0 |
 | `chan_send` | blocking send | same |
 | `chan_recv` | **non-blocking**, returns bytes read | same |
@@ -63,6 +63,10 @@ The kernel is platform-neutral: it references exactly one symbol, `g_axk_osal`. 
 1. **Static storage only.** `axk_mutex_t`, `axk_sem_t`, `axk_queue_t`, `axk_timer_t` carry an `opq` byte array; place the native object inside it. Invariant: `AXK_*_OPQ >= sizeof(native object) + 1`. Never allocate.
 2. **Timeout semantics.** Return `AXK_TIMEOUT` for expiry and `AXK_ERROR` for failure; upper layers retry differently.
 3. **ISR discipline.** Interrupt context may call only the `*_isr` members, must finish within 50 µs, and must not parse frames.
+3.1 **The log level is a build-time external setting.** Headers read `AXK_CONFIG_LOG_LEVEL` only
+   (0 = boot banner only, 1 ERR, 2 WARN, 3 INFO, 4 DBG) and never require editing AiPi-OS sources:
+   kernel side `cmake -DAXK_LOG_LEVEL=n`, artifact side `AXK_LOG_LEVEL=n make -C sdk ...`,
+   product side `-DAXK_CONFIG_LOG_LEVEL=n`.
 4. **Critical sections** are non-blocking and short; no queue send inside.
 5. **One time source.** `port.now_us` and `osal.now_us/now_ms` must derive from the same clock, otherwise trace timestamps and timeouts disagree.
 6. **Handle generations.** When a slot is released and reused, bump the generation counter so stale handles fail instead of aliasing.

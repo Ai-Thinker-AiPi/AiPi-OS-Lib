@@ -1,6 +1,6 @@
 /**
  * @file    axk_port.h
- * @brief   平台契约：任何一颗芯片只要实现这张表，就能跑 AiPi-MagicOS 内核
+ * @brief   平台契约：任何一颗芯片只要实现这张表，就能跑 AiPi-OS 内核
  * @author  Ai-Thinker AiPi 团队
  * @date    2026-12-03
  *
@@ -40,8 +40,12 @@ typedef struct axk_port {
     /** @brief 单调时钟，单位微秒 */
     uint64_t (*now_us)(void);
 
-    /** @brief 写一行日志，实现方负责换行 */
-    void     (*log_write)(axk_log_level_t level, const char *text);
+    /**
+     * @brief 打印一行日志（printf 语义）
+     * @note  格式化与输出都由端口完成（vsnprintf/vprintf/UART/ITM 各随本机），
+     *        内核不做任何字符串格式化，也不持有日志缓冲；实现方负责换行。
+     */
+    void     (*log_printf)(axk_log_level_t level, const char *fmt, ...);
 
     /** @brief 打开通道，baud 对虚拟通道可忽略 */
     int32_t  (*chan_open)(uint8_t chan, uint32_t baud);
