@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.8-bl618-freertos`
-- VERSION：`beta-v0.0.8 589162f 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
-- 归档 SHA256：`22819ed0bbb0a591ab2ec48c1fc9c9b90e42bee70e85e83bb7bdaa3b4921e48f`
+- 制品：`aipi-os-core-beta-v0.0.9-bl618-freertos`
+- VERSION：`beta-v0.0.9 c29af22 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
+- 归档 SHA256：`50744032d14093b86753d4d56d5735f62566f188c5c246bd9893e37f8766994a`
 
 ## 导出符号（产品可调用）
 
