@@ -11,8 +11,6 @@
 
 #include <stdint.h>
 
-#include <axk_config.h>   /* 端口配置必须先于下面的默认值：OPQ 尺寸决定结构体布局 */
-
 #include "axk/common/axk_errcode.h"
 
 /** @brief 互斥对象静态存储尺寸：按 OS 架构 §2.5 取上限，由 port 覆写 */

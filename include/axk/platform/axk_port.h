@@ -1,6 +1,6 @@
 /**
  * @file    axk_port.h
- * @brief   平台契约：任何一颗芯片只要实现这张表，就能跑 AiPi-OS 内核
+ * @brief   平台契约：任何一颗芯片只要实现这张表，就能跑 AiPi-MagicOS 内核
  * @author  Ai-Thinker AiPi 团队
  * @date    2026-12-03
  *
