@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.4-bl618-freertos`
-- VERSION：`beta-v0.0.4 e49703f 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums sdk=v2.3.40`
-- 归档 SHA256：`abd2d5ab670727c544a0553677f9e067600996593f4c038aa898aadb39301f07`
+- 制品：`aipi-os-core-beta-v0.0.5-bl618-freertos`
+- VERSION：`beta-v0.0.5 088e01c 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums sdk=v2.3.40`
+- 归档 SHA256：`2c5cef51d51ea3dd6c761ec0dc2859f9f9cfc429414ef4d6635986914f255ec9`
 
 ## 导出符号（产品可调用）
 
@@ -19,6 +19,10 @@ axk_vm.c.obj:
 axk_abi.c.obj:
 00000000 T axk_sys_abi_tag
 00000000 T axk_sys_version
+
+axk_log.c.obj:
+00000000 T axk_boot_banner
+00000000 T axk_log_write
 
 axk_event.c.obj:
 00000000 T axk_event_clear
@@ -52,6 +56,12 @@ axk_vm.c.obj:
          U memset
 
 axk_abi.c.obj:
+
+axk_log.c.obj:
+         U axk_sys_abi_tag
+         U axk_sys_version
+         U g_axk_port
+         U vsnprintf
 
 axk_event.c.obj:
          U g_axk_osal
