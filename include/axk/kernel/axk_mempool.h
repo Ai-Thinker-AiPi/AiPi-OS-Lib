@@ -26,7 +26,9 @@ typedef struct axk_mempool {
  * @brief 初始化内存池
  *
  * @param[in,out] pool       内存池对象，不可为空
- * @param[in]     storage    存储区，不可为空，长度不小于 block_size*block_cnt
+ * @param[in]     storage    存储区，不可为空，长度不小于 block_size*block_cnt；
+ *                           **起点必须按 block_size 对齐**（块地址由它线性切分，
+ *                           未对齐会在 init 阶段被拒绝，而不是运行期踩内存）
  * @param[in]     block_size 单块字节数，至少 8 且按 8 字节对齐
  * @param[in]     block_cnt  块数，1..AXK_MEMPOOL_BLOCK_MAX
  * @return        int32_t    AXK_OK 表示成功，参数非法返回 AXK_ERROR

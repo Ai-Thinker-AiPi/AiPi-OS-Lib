@@ -35,6 +35,12 @@ typedef enum axk_chan_id {
 
 /**
  * @brief 平台契约表：时钟、日志、串口、Flash、复位
+ *
+ * 长度语义（三个 port 必须一致，S 契约"换平台行为不变"）：
+ *   - `len == 0` 不是错误：`chan_send` / `chan_recv` 返回 0，`flash_read` /
+ *     `flash_write` / `flash_erase` 返回 `AXK_OK`，且不得解引用缓冲指针；
+ *   - `len > 0` 时缓冲指针不可为空，否则一律 `AXK_ERROR`；
+ *   - 移位/长度类参数一律按无符号处理，越界检查使用减法形式避免回绕。
  */
 typedef struct axk_port {
     /** @brief 单调时钟，单位微秒 */

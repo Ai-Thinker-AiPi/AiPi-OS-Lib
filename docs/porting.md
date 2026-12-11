@@ -44,7 +44,7 @@ The kernel is platform-neutral: it references exactly one symbol, `g_axk_osal`. 
 | `chan_send` | blocking send | same |
 | `chan_recv` | **non-blocking**, returns bytes read | same |
 | `flash_read` / `flash_write` / `flash_erase` | must report real persistence result | `bflb_flash_*` |
-| `reset` | soft reset | `bflb_soc_reboot()` |
+| `reset` | soft reset (does not return) | `GLB_SW_System_Reset()` (SDK v2.3.40 has no `bflb_soc_reboot()`; `bflb_sys_reboot_mcs()` is behind `CONFIG_IPC`, unavailable on this board) |
 
 ### 3.2 `g_axk_osal` — 31 interfaces (`axk/kernel/axk_osal.h`)
 

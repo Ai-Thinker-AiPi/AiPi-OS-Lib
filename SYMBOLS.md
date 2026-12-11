@@ -1,20 +1,93 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.12-bl618-freertos`
-- VERSION：`beta-v0.0.12 cc24c3e 2026-12-09 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
-- 归档 SHA256：`50744032d14093b86753d4d56d5735f62566f188c5c246bd9893e37f8766994a`
+- 制品：`aipi-os-core-beta-v0.0.13-bl618-freertos`
+- VERSION：`beta-v0.0.13 7d9ee89 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
+- 归档 SHA256：`38b8ed140a6538e1ca2c55c25ac64161e7d7e9d70d4ac54abc7ef6c02b757566`
 
 ## 导出符号（产品可调用）
 
 ```text
 axk_prog.c.obj:
+00000000 T axk_prog_load
+00000000 t axk_prog_load_line
+00000000 t axk_prog_load_next_token
+00000000 t axk_prog_load_parse_int.part.0
+00000000 t axk_prog_load_reset
+00000000 t axk_prog_load_streq
 00000000 T axk_prog_validate
+
+axk_runfile.c.obj:
+00000000 t axk_rf_key_is
+00000000 t axk_rf_read_array_head.constprop.0
+00000000 t axk_rf_read_head.constprop.0
+00000000 t axk_rf_read_text
+00000000 t axk_rf_read_uint.constprop.0
+00000000 T axk_runfile_decode
 
 axk_vm.c.obj:
 00000000 t axk_vm_call_cap.isra.0
 00000000 T axk_vm_init
 00000000 T axk_vm_run
 00000000 T axk_vm_step
+
+axk_cap.c.obj:
+00000000 T axk_cap_bind_local
+00000000 t axk_cap_find
+00000000 T axk_cap_invoke_id
+00000000 T axk_cap_lookup_id
+00000000 T axk_cap_reg_add
+00000000 T axk_cap_set_remote
+00000000 b s_axk_local
+00000000 b s_axk_local_cnt
+00000000 b s_axk_remote
+
+axk_selftest.c.obj:
+00000000 T axk_kernel_selftest
+00000000 T axk_prog_selftest
+00000000 t axk_selftest_cap
+00000000 r s_axk_selftest_prog
+
+axk_ddcp.c.obj:
+00000000 T axk_ddcp_build_call
+00000000 T axk_ddcp_build_initialize
+00000000 T axk_ddcp_build_notification
+00000000 T axk_ddcp_build_request
+00000000 T axk_ddcp_framer_feed
+00000000 T axk_ddcp_framer_idle
+00000000 T axk_ddcp_framer_reset
+00000000 t axk_ddcp_iter_next.constprop.0
+00000000 t axk_ddcp_json_int
+00000000 t axk_ddcp_json_skip
+00000000 t axk_ddcp_json_string
+00000000 T axk_ddcp_parse
+00000000 t axk_ddcp_parse_object
+00000000 T axk_ddcp_parse_tools
+00000000 T axk_ddcp_parse_tools_ex
+00000000 t axk_ddcp_put
+00000000 t axk_ddcp_put_int
+00000000 t axk_ddcp_put_lit
+00000000 t axk_ddcp_read_value
+00000000 t axk_ddcp_skip_ws
+00000000 T axk_ddcp_tool_id
+00000000 T axk_ddcp_tool_parse
+
+axk_ddcp_transport.c.obj:
+00000000 t axk_ddcp_cancel
+00000000 t axk_ddcp_lock
+00000000 t axk_ddcp_run
+00000000 t axk_ddcp_start
+00000000 T axk_ddcp_transport_call
+00000000 T axk_ddcp_transport_feed
+00000000 T axk_ddcp_transport_handshake
+00000000 T axk_ddcp_transport_init
+00000000 T axk_ddcp_transport_reset
+00000000 t axk_ddcp_tx_all
+00000000 r nl.0
+
+axk_ddcp_cap_bridge.c.obj:
+00000000 t axk_ddcp_cap_sink
+00000000 T axk_ddcp_transport_attach_cap
+00000000 b s_axk_cap_tp
 
 axk_abi.c.obj:
 00000000 T axk_sys_abi_tag
@@ -50,9 +123,47 @@ axk_mempool.c.obj:
 
 ```text
 axk_prog.c.obj:
+         U memset
+
+axk_runfile.c.obj:
+         U axk_prog_validate
+         U memset
 
 axk_vm.c.obj:
          U memset
+
+axk_cap.c.obj:
+         U memcpy
+
+axk_selftest.c.obj:
+         U axk_prog_validate
+         U axk_vm_init
+         U axk_vm_run
+
+axk_ddcp.c.obj:
+         U memcmp
+         U memcpy
+         U memset
+         U strlen
+
+axk_ddcp_transport.c.obj:
+         U axk_cap_reg_add
+         U axk_ddcp_build_call
+         U axk_ddcp_build_initialize
+         U axk_ddcp_build_notification
+         U axk_ddcp_build_request
+         U axk_ddcp_framer_feed
+         U axk_ddcp_framer_reset
+         U axk_ddcp_parse
+         U axk_ddcp_parse_tools_ex
+         U g_axk_osal
+         U memcpy
+         U memset
+         U strcmp
+
+axk_ddcp_cap_bridge.c.obj:
+         U axk_cap_set_remote
+         U axk_ddcp_transport_call
 
 axk_abi.c.obj:
 

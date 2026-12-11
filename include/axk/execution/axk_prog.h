@@ -58,4 +58,47 @@ typedef struct axk_prog {
  */
 int32_t axk_prog_validate(const axk_prog_t *prog, axk_diag_t *diag);
 
+/**
+ * @brief 把 .axk 文本程序装载成运行文件结构，先校验后装载
+ *
+ * @param[in]  text  程序文本，以 '\0' 结尾，不可为空
+ * @param[out] prog  程序结构，不可为空；失败时整块清零，调用方不得继续使用
+ * @param[out] diag  诊断码输出，可为空；为空时不回传诊断
+ * @return     int32_t 装载结果
+ *              - AXK_OK: 解析完成且 axk_prog_validate 通过
+ *              - AXK_ERROR: 参数为空、格式非法、条数或下标越界、校验不通过
+ * @note  文本格式：`cap <下标> <plugin_id> <cap_id> <别名>` 声明能力引用，
+ *        其余行为 `<助记符> <操作数>`；空行与 `#` 开头的行忽略。
+ *        解析只写本地计数，收尾必须通过 axk_prog_validate 才返回成功；
+ *        失败一律回传 AXK_DIAG_IR_INVALID（产物非法），且不动态分配内存。
+ *        参数为空时不改写诊断码，与 axk_prog_validate 的口径一致。
+ * @see   axk_prog_validate
+ */
+int32_t axk_prog_load(const char *text, axk_prog_t *prog, axk_diag_t *diag);
+
+/**
+ * @brief 内核自检：用内部常量程序做 validate → run，能力调用走内建桩
+ *
+ * @param[out] diag  诊断码输出，可为空；为空时不回传诊断
+ * @return     int32_t 自检结果
+ *              - AXK_OK: 校验、执行与结果比对全部通过
+ *              - AXK_ERROR: 校验失败、执行失败或结果不符，诊断码给出首个故障语义
+ * @note  不读 Flash、不写串口、不调用 OSAL，只用常量区与栈上数据；
+ *        无静态可写状态，可重复调用且每次结果一致。消费方启动自检第一步即可用。
+ */
+int32_t axk_kernel_selftest(axk_diag_t *diag);
+
+/**
+ * @brief 用调用方给定的程序跑一遍自检流程，供用例注入损坏程序验证失败回传
+ *
+ * @param[in]  prog  待自检的程序，不可为空
+ * @param[out] diag  诊断码输出，可为空；为空时不回传诊断
+ * @return     int32_t 自检结果
+ *              - AXK_OK: 校验并通过内建桩执行到 HALT
+ *              - AXK_ERROR: 参数为空、校验失败或执行失败
+ * @note  与 axk_kernel_selftest 共用同一套内建能力桩；桩不认识的能力主键按
+ *        AXK_DIAG_CAP_FAIL 上报。本入口只做 validate → run，不与常量程序比对结果。
+ */
+int32_t axk_prog_selftest(const axk_prog_t *prog, axk_diag_t *diag);
+
 #endif /* AXK_PROG_H */

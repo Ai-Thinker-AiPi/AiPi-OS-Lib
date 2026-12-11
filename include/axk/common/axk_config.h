@@ -40,6 +40,12 @@
 /** @brief 能力名长度（含结尾零），仅用于诊断与日志 */
 #define AXK_CAP_NAME_LEN        24
 
+/** @brief 本地算法能力绑定表容量（COMPUTE 类，函数指针不进描述符） */
+#define AXK_LOCAL_CAP_MAX       8
+
+/** @brief 运行文件字节数上限：解码入口只接受不超过本值的输入 */
+#define AXK_RUNFILE_MAX         4096U
+
 /** @brief 单次执行的指令步数上限，防止死循环占死 CPU */
 #define AXK_VM_MAX_STEPS        10000UL
 

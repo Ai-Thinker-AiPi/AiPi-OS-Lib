@@ -44,7 +44,7 @@ target_link_libraries(your_fw PRIVATE ${CMAKE_SOURCE_DIR}/libs/axk/lib/libaxk_co
 | `chan_send` | 阻塞发送 | 同上 |
 | `chan_recv` | **非阻塞**，返回实收字节数 | 同上 |
 | `flash_read` / `flash_write` / `flash_erase` | 必须反映真实落盘结果 | `bflb_flash_*` |
-| `reset` | 软复位 | `bflb_soc_reboot()` |
+| `reset` | 软复位（不返回） | `GLB_SW_System_Reset()`（SDK v2.3.40 无 `bflb_soc_reboot()`；`bflb_sys_reboot_mcs()` 被 `CONFIG_IPC` 包住，本板取不到） |
 
 ### 3.2 `g_axk_osal` —— 31 个接口（`axk/kernel/axk_osal.h`）
 
@@ -57,6 +57,12 @@ target_link_libraries(your_fw PRIVATE ${CMAKE_SOURCE_DIR}/libs/axk/lib/libaxk_co
 | 队列 | 5 | `queue_create/send/recv/send_isr/destroy` | `xQueueCreateStatic` |
 | 定时器 | 5 | `timer_create/start/stop/change/delete` | `xTimerCreateStatic` |
 | 临界与诊断 | 4 | `enter/exit_critical` `stack_check` `wdg_feed` | `taskENTER_CRITICAL` |
+
+### 3.3 FreeRTOS 端口的三个行为约定（接真机前必读）
+
+1. **定时器操作有 1 个 tick 的同步代价**：`timer_start/stop/change/delete` 会发一条命令给定时器守护任务，并用一次性栅栏探针等它落地，保证"stop 之后不会再有回调""delete 真正释放"。1 kHz 下约 **1 ms/次**，且命令队列拥塞超过 1 s 时该次操作返回 `AXK_ERROR`。别在硬实时路径上频繁起停定时器。
+2. **`configTIMER_TASK_STACK_DEPTH` 必须 ≥ 512 字**：定时器回调跑在守护任务里，bouffalo 默认只有 128 字（512 B），重回调会溢出。要么调大，要么约定"回调只做投递/释放"。
+3. **任务物理池 = `AXK_MAX_TASKS + 2`**：`task_delete()` 只释放逻辑槽（线程体继续跑到 return），物理 TCB/栈在 return 后回收；调用后**永不 return** 的任务会占住一个物理位（含 4 KB 栈），只有 2 个余量。
 
 ## 四、实现要点
 
