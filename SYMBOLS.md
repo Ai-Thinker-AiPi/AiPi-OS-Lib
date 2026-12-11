@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.16-bl618-freertos`
-- VERSION：`beta-v0.0.16 5097c7f 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.0`
-- 归档 SHA256：`c687a9dd6b3ee1a0d096f9dc90db6098bd3aaa8a64bbb019c9735d6e81bf9e98`
+- 制品：`aipi-os-core-beta-v0.0.17-bl618-freertos`
+- VERSION：`beta-v0.0.17 b934a4c 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.0`
+- 归档 SHA256：`c4fc942a604f651ccf615ec84343e0bb4bd949d8f7de1eb0f1d53f818a16bf30`
 
 ## 导出符号（产品可调用）
 
@@ -109,6 +109,14 @@ axk_sched.c.obj:
 00000000 T axk_sched_remove
 00000000 T axk_sched_tick
 
+axk_diag.c.obj:
+00000000 T axk_diag_beat
+00000000 T axk_diag_check_add
+00000000 T axk_diag_init
+00000000 T axk_diag_note_fault
+00000000 T axk_diag_status
+00000000 T axk_diag_tick
+
 axk_abi.c.obj:
 00000000 T axk_sys_abi_tag
 00000000 T axk_sys_version
@@ -188,6 +196,9 @@ axk_ddcp_cap_bridge.c.obj:
 axk_sched.c.obj:
          U axk_vm_init
          U axk_vm_run
+         U memset
+
+axk_diag.c.obj:
          U memset
 
 axk_abi.c.obj:
