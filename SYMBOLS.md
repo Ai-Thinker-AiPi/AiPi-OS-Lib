@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.14-bl618-freertos`
-- VERSION：`beta-v0.0.14 8f8c6fd 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
-- 归档 SHA256：`b9c62cd48e2933d73a3cbfdda0a3458a2f379f760113ede8c1eb4f5206f952a7`
+- 制品：`aipi-os-core-beta-v0.0.15-bl618-freertos`
+- VERSION：`beta-v0.0.15 00fd219 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
+- 归档 SHA256：`f63bfc04082d1572ab954f158ee45b18ace31eddee2292ebb2d717171229f1ac`
 
 ## 导出符号（产品可调用）
 
@@ -58,6 +58,7 @@ axk_ddcp.c.obj:
 00000000 T axk_ddcp_build_request
 00000000 T axk_ddcp_build_result_value
 00000000 T axk_ddcp_build_tools
+00000000 T axk_ddcp_error_is_app
 00000000 T axk_ddcp_framer_feed
 00000000 T axk_ddcp_framer_idle
 00000000 T axk_ddcp_framer_reset
@@ -85,9 +86,11 @@ axk_ddcp_transport.c.obj:
 00000000 t axk_ddcp_run
 00000000 t axk_ddcp_start
 00000000 T axk_ddcp_transport_call
+00000000 T axk_ddcp_transport_error_code
 00000000 T axk_ddcp_transport_feed
 00000000 T axk_ddcp_transport_handshake
 00000000 T axk_ddcp_transport_init
+00000000 T axk_ddcp_transport_last_reason
 00000000 T axk_ddcp_transport_reset
 00000000 t axk_ddcp_tx_all
 00000000 r nl.0

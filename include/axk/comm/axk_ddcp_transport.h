@@ -72,6 +72,24 @@ typedef void (*axk_ddcp_event_fn)(void *ctx, uint8_t plugin_id, uint8_t cap_id, 
  *   - 需要重活就自己入队，回调只做拷贝。 */
 
 /**
+ * @brief 调用失败的原因（设备侧本地归因，不进协议）
+ *
+ * @note  `call()` 只返回 AXK_OK/AXK_ERROR；要区分“链路断了”和“插件说不行”，
+ *        用 `axk_ddcp_transport_last_reason()` 读最近一次失败的原因；
+ *        插件的错误码用 `axk_ddcp_transport_error_code()`。
+ */
+typedef enum axk_ddcp_reason {
+    AXK_DDCP_REASON_OK = 0,         /**< 成功 */
+    AXK_DDCP_REASON_NOT_READY,      /**< 未初始化 / 参数非法 */
+    AXK_DDCP_REASON_BUSY,           /**< 已有在途请求（等一会儿重试有救） */
+    AXK_DDCP_REASON_SEND_FAIL,      /**< 发送失败（链路问题） */
+    AXK_DDCP_REASON_TIMEOUT,        /**< 超时（含一次同 id 重发） */
+    AXK_DDCP_REASON_DROPPED,        /**< 应答行被丢弃（坏行/超长/半行） */
+    AXK_DDCP_REASON_PEER_ERROR,     /**< 插件回了 error（错误码见 error_code） */
+    AXK_DDCP_REASON_NO_VALUE        /**< 插件回了 result 但没有 value */
+} axk_ddcp_reason_t;
+
+/**
  * @brief 传输层实例
  */
 typedef struct axk_ddcp_transport {
@@ -94,6 +112,8 @@ typedef struct axk_ddcp_transport {
     uint32_t           drop_cnt;                /**< 累计丢行次数 */
     uint32_t           timeout_cnt;             /**< 累计超时次数 */
     uint32_t           stale_cnt;               /**< 累计"id 不匹配"的迟到应答 */
+    axk_ddcp_reason_t  reason;                  /**< 最近一次调用的失败原因 */
+    int32_t            last_error_code;         /**< 最近一次插件错误码（PEER_ERROR 时有意义） */
     uint32_t           tool_cnt;                /**< 最近一次 tools/list 提取到的条数 */
     uint32_t           tool_drop;               /**< 最近一次 tools/list 丢弃的条数（坏条目 + 溢出） */
     uint32_t           tool_bad;                /**< 其中：名称非法/缺字段（插件侧问题） */
@@ -135,6 +155,22 @@ int32_t axk_ddcp_transport_reset(axk_ddcp_transport_t *tp);
  *        丢行（超限/半行）会立即中止在途请求，调用方不必等满超时。
  */
 int32_t axk_ddcp_transport_feed(axk_ddcp_transport_t *tp, const uint8_t *buf, uint32_t len);
+
+/**
+ * @brief 读最近一次调用的失败原因
+ *
+ * @param[in] tp 实例，不可为空
+ * @return    axk_ddcp_reason_t 原因；成功或从未调用过为 AXK_DDCP_REASON_OK
+ */
+axk_ddcp_reason_t axk_ddcp_transport_last_reason(const axk_ddcp_transport_t *tp);
+
+/**
+ * @brief 读最近一次插件错误码
+ *
+ * @param[in] tp 实例，不可为空
+ * @return    int32_t 插件返回的 error.code；非 PEER_ERROR 时为 0
+ */
+int32_t axk_ddcp_transport_error_code(const axk_ddcp_transport_t *tp);
 
 /**
  * @brief 发起一次能力调用（阻塞直到应答或超时）
