@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.13-bl618-freertos`
-- VERSION：`beta-v0.0.13 7d9ee89 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
-- 归档 SHA256：`38b8ed140a6538e1ca2c55c25ac64161e7d7e9d70d4ac54abc7ef6c02b757566`
+- 制品：`aipi-os-core-beta-v0.0.14-bl618-freertos`
+- VERSION：`beta-v0.0.14 8f8c6fd 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40`
+- 归档 SHA256：`b9c62cd48e2933d73a3cbfdda0a3458a2f379f760113ede8c1eb4f5206f952a7`
 
 ## 导出符号（产品可调用）
 
@@ -49,9 +49,15 @@ axk_selftest.c.obj:
 
 axk_ddcp.c.obj:
 00000000 T axk_ddcp_build_call
+00000000 T axk_ddcp_build_error
+00000000 T axk_ddcp_build_event
 00000000 T axk_ddcp_build_initialize
+00000000 T axk_ddcp_build_initialize_result
 00000000 T axk_ddcp_build_notification
+00000000 T axk_ddcp_build_pong
 00000000 T axk_ddcp_build_request
+00000000 T axk_ddcp_build_result_value
+00000000 T axk_ddcp_build_tools
 00000000 T axk_ddcp_framer_feed
 00000000 T axk_ddcp_framer_idle
 00000000 T axk_ddcp_framer_reset
@@ -64,8 +70,10 @@ axk_ddcp.c.obj:
 00000000 T axk_ddcp_parse_tools
 00000000 T axk_ddcp_parse_tools_ex
 00000000 t axk_ddcp_put
+00000000 t axk_ddcp_put_head.constprop.0
 00000000 t axk_ddcp_put_int
 00000000 t axk_ddcp_put_lit
+00000000 t axk_ddcp_put_str
 00000000 t axk_ddcp_read_value
 00000000 t axk_ddcp_skip_ws
 00000000 T axk_ddcp_tool_id
@@ -88,6 +96,13 @@ axk_ddcp_cap_bridge.c.obj:
 00000000 t axk_ddcp_cap_sink
 00000000 T axk_ddcp_transport_attach_cap
 00000000 b s_axk_cap_tp
+
+axk_sched.c.obj:
+00000000 T axk_sched_add
+00000000 T axk_sched_init
+00000000 T axk_sched_next_deadline
+00000000 T axk_sched_remove
+00000000 T axk_sched_tick
 
 axk_abi.c.obj:
 00000000 T axk_sys_abi_tag
@@ -164,6 +179,11 @@ axk_ddcp_transport.c.obj:
 axk_ddcp_cap_bridge.c.obj:
          U axk_cap_set_remote
          U axk_ddcp_transport_call
+
+axk_sched.c.obj:
+         U axk_vm_init
+         U axk_vm_run
+         U memset
 
 axk_abi.c.obj:
 

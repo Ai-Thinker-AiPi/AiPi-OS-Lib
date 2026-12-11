@@ -15,8 +15,34 @@
 
 #include <stdint.h>
 
+/* 独立仓库：优先用宿主工程的头（AiPi-OS 里就是完整版）；没有就退到本地默认值，
+ * 这样同一份源码既能进内核，也能直接丢进插件工程，不会因为缺头文件编不过。 */
+#if defined(__has_include)
+#if __has_include("axk/common/axk_config.h")
 #include "axk/common/axk_config.h"
+#endif
+#if __has_include("axk/common/axk_errcode.h")
 #include "axk/common/axk_errcode.h"
+#endif
+#endif
+
+/** @brief 能力名长度（含结尾零）；宿主未提供时用 DDCP 自己的默认 */
+#ifndef AXK_CAP_NAME_LEN
+#define AXK_CAP_NAME_LEN        24
+#endif
+
+/** @brief 客户端版本串（initialize 的 clientInfo.version）；宿主未提供时用 DDCP 自己的版本 */
+#ifndef AXK_VERSION_STRING
+#define AXK_VERSION_STRING      "1.0.0"
+#endif
+
+/** @brief 成功/失败码；宿主未提供时用本地默认 */
+#ifndef AXK_OK
+#define AXK_OK      0
+#endif
+#ifndef AXK_ERROR
+#define AXK_ERROR   (-1)
+#endif
 
 /** @brief 单行 JSON 上限（字节，不含 '\n'）；超出即丢弃该行
  *  @note  512 是**完整 MCP 档**的上界：标准 MCP server 的 4 项 tools/list 带 inputSchema
@@ -299,5 +325,87 @@ int32_t axk_ddcp_parse_tools(const char *line, uint32_t len, axk_ddcp_tool_t *ou
  */
 int32_t axk_ddcp_parse_tools_ex(const char *line, uint32_t len, axk_ddcp_tool_t *out, uint32_t max,
                                 uint32_t *count, uint32_t *bad_items, uint32_t *overflow);
+
+/**
+ * @brief 组装成功应答（紧凑档：只带 result.value）
+ *
+ * @param[out] out     输出缓冲，不可为空
+ * @param[in]  cap     缓冲容量（含结尾零），必须 > 0
+ * @param[in]  id      请求 id（原样回显）
+ * @param[in]  value   结果值
+ * @param[out] out_len 输出长度（不含结尾零），不可为空
+ * @return     int32_t AXK_OK 成功；AXK_ERROR 参数非法或缓冲不足
+ * @note 插件参考实现与设备侧测试共用；输出必须能被 axk_ddcp_parse 回读。
+ */
+int32_t axk_ddcp_build_result_value(char *out, uint32_t cap, uint16_t id, int16_t value, uint32_t *out_len);
+
+/**
+ * @brief 组装错误应答（JSON-RPC error 对象）
+ *
+ * @param[out] out       输出缓冲，不可为空
+ * @param[in]  cap       缓冲容量
+ * @param[in]  id        请求 id
+ * @param[in]  code      JSON-RPC 错误码（如 -32601）
+ * @param[in]  message   错误文本，可为空；超长截到 48 字节并做 JSON 转义
+ * @param[out] out_len   输出长度，不可为空
+ * @return     int32_t   AXK_OK 成功；AXK_ERROR 参数非法或缓冲不足
+ */
+int32_t axk_ddcp_build_error(char *out, uint32_t cap, uint16_t id, int32_t code, const char *message,
+                             uint32_t *out_len);
+
+/**
+ * @brief 组装 tools/list 应答（紧凑档，禁止 inputSchema）
+ *
+ * @param[out] out     输出缓冲，不可为空
+ * @param[in]  cap     缓冲容量
+ * @param[in]  id      请求 id
+ * @param[in]  tools   工具数组，不可为空
+ * @param[in]  n       工具条数，1..AXK_DDCP_TOOLS_MAX
+ * @param[out] out_len 输出长度，不可为空
+ * @return     int32_t AXK_OK 成功；AXK_ERROR 参数非法、条数越界或缓冲不足
+ * @note 工具名按 "plugin_id.cap_id" 生成；别名做 JSON 转义并截到 23 字节。
+ */
+int32_t axk_ddcp_build_tools(char *out, uint32_t cap, uint16_t id, const axk_ddcp_tool_t *tools,
+                             uint32_t n, uint32_t *out_len);
+
+/**
+ * @brief 组装 ping 应答（空 result）
+ *
+ * @param[out] out     输出缓冲，不可为空
+ * @param[in]  cap     缓冲容量
+ * @param[in]  id      请求 id
+ * @param[out] out_len 输出长度，不可为空
+ * @return     int32_t AXK_OK 成功；AXK_ERROR 参数非法或缓冲不足
+ */
+int32_t axk_ddcp_build_pong(char *out, uint32_t cap, uint16_t id, uint32_t *out_len);
+
+/**
+ * @brief 组装插件事件通知（notifications/event，无 id）
+ *
+ * @param[out] out       输出缓冲，不可为空
+ * @param[in]  cap       缓冲容量
+ * @param[in]  plugin_id 插件编号
+ * @param[in]  cap_id    能力编号
+ * @param[in]  value     事件值
+ * @param[out] out_len   输出长度，不可为空
+ * @return     int32_t   AXK_OK 成功；AXK_ERROR 参数非法或缓冲不足
+ */
+int32_t axk_ddcp_build_event(char *out, uint32_t cap, uint8_t plugin_id, uint8_t cap_id, int16_t value,
+                             uint32_t *out_len);
+
+/**
+ * @brief 组装 initialize 应答（插件握手回包）
+ *
+ * @param[out] out         输出缓冲，不可为空
+ * @param[in]  cap         缓冲容量，必须 > 0
+ * @param[in]  id          请求 id
+ * @param[in]  server_name 服务名（≤24 字节），可为空
+ * @param[in]  server_ver  版本串（≤12 字节），可为空
+ * @param[out] out_len     输出长度，不可为空
+ * @return     int32_t     AXK_OK 成功；AXK_ERROR 参数非法或缓冲不足
+ * @note 固定回 protocolVersion="2025-06-18"、capabilities.tools={}；超长字段截断。
+ */
+int32_t axk_ddcp_build_initialize_result(char *out, uint32_t cap, uint16_t id, const char *server_name,
+                                         const char *server_ver, uint32_t *out_len);
 
 #endif /* AXK_DDCP_H */
