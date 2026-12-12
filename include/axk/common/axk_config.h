@@ -22,6 +22,13 @@
 /** @brief 运行文件格式版本 */
 #define AXK_PROG_VERSION        1
 
+/** @brief 运行文件格式版本：v1 = 无完整性校验（历史） */
+#define AXK_RUNFILE_VER_LEGACY  1
+/** @brief 运行文件格式版本：v2 = 末尾附 4 字节 CRC32（大端，覆盖其前所有字节） */
+#define AXK_RUNFILE_VER_CRC     2
+/** @brief v2 尾部 CRC 长度 */
+#define AXK_RUNFILE_CRC_LEN     4U
+
 /** @brief 单程序最大指令条数 */
 #define AXK_IR_MAX              256
 

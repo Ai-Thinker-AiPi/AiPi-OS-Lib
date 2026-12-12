@@ -40,4 +40,46 @@
  */
 int32_t axk_runfile_decode(const uint8_t *buf, uint32_t len, axk_prog_t *prog, axk_diag_t *diag);
 
+/**
+ * @brief 解码结果附加信息
+ */
+typedef struct axk_runfile_info {
+    uint8_t version;    /**< 格式版本：AXK_RUNFILE_VER_LEGACY / AXK_RUNFILE_VER_CRC */
+    uint8_t crc_ok;     /**< 1 表示 CRC 已校验通过；0 表示该版本无 CRC */
+    uint8_t signed_ok;  /**< 1 表示签名校验通过；0 表示未配置校验器 */
+} axk_runfile_info_t;
+
+/**
+ * @brief 签名/完整性校验回调（可选）
+ *
+ * @param[in] buf 运行文件全文（含尾部 CRC），不可为空
+ * @param[in] len 字节数
+ * @return    int32_t AXK_OK 通过；AXK_ERROR 拒绝
+ * @note 仅在结构解析与 CRC 校验通过后调用；未注册时不校验签名。
+ */
+typedef int32_t (*axk_runfile_verify_fn)(const uint8_t *buf, uint32_t len);
+
+/**
+ * @brief 注册签名校验器（可选，进程级）
+ *
+ * @param[in] fn 校验回调；传 NULL 表示取消
+ * @note 典型用法：产品侧在这里做公钥验签。内核不内置密码学实现。
+ */
+void axk_runfile_set_verifier(axk_runfile_verify_fn fn);
+
+/**
+ * @brief 解码并给出附加信息
+ *
+ * @param[in]  buf   运行文件字节流，不可为空
+ * @param[in]  len   字节数，1..AXK_RUNFILE_MAX
+ * @param[out] prog  解码目标，不可为空；失败时整块清零
+ * @param[out] diag  诊断码输出，可为空
+ * @param[out] info  附加信息，可为空
+ * @return     int32_t AXK_OK 成功；AXK_ERROR 结构、完整性、签名或语义非法
+ * @note **v1（无 CRC）仍被接受但标记 crc_ok=0**；v2 必须带 4 字节尾部 CRC，
+ *       缺失或校验失败一律拒绝（不得进入 VM）。
+ */
+int32_t axk_runfile_decode_ex(const uint8_t *buf, uint32_t len, axk_prog_t *prog, axk_diag_t *diag,
+                              axk_runfile_info_t *info);
+
 #endif /* AXK_RUNFILE_H */

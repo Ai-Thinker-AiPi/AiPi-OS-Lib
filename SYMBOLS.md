@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.17-bl618-freertos`
-- VERSION：`beta-v0.0.17 b934a4c 2026-12-11 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.0`
-- 归档 SHA256：`c4fc942a604f651ccf615ec84343e0bb4bd949d8f7de1eb0f1d53f818a16bf30`
+- 制品：`aipi-os-core-beta-v0.0.18-bl618-freertos`
+- VERSION：`beta-v0.0.18 f411ee1 2026-12-12 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.1`
+- 归档 SHA256：`c603e294d1cb91c77552946458c09f78c32a59fcd03c6bb6b4337d13b72e9efd`
 
 ## 导出符号（产品可调用）
 
@@ -23,6 +23,9 @@ axk_runfile.c.obj:
 00000000 t axk_rf_read_text
 00000000 t axk_rf_read_uint.constprop.0
 00000000 T axk_runfile_decode
+00000000 T axk_runfile_decode_ex
+00000000 T axk_runfile_set_verifier
+00000000 b s_axk_rf_verifier
 
 axk_vm.c.obj:
 00000000 t axk_vm_call_cap.isra.0
