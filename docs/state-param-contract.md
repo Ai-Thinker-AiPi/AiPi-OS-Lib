@@ -1,18 +1,19 @@
 # 掉电保存契约：`service/state` + `service/param`
 
-> 状态：**草案 v0.2（2026-12-14）**；v0.2 已把 4 项拍板写进正文（见下），剩余 1 项待评估决策（§九）。
+> 状态：**v1.0 冻结（2026-12-14）**；按用户拍板实现（内核 `M5` 已完成，随 `beta-v0.0.26` 出）。
 > 范围：M5（[dev-plan.md](dev-plan.md)）｜ 相关：`axk_slot_io_t`（[axk_slot.h](../include/axk/service/axk_slot.h)）、`axk_common` CRC
-> 一句话：**内核只管"存什么、怎么校验、写坏怎么办"；Flash 的读/写/擦由消费仓实现，操作接口直接用现成的 `axk_slot_io_t`。**
+> 一句话：**内核只管"存什么、怎么校验、写坏怎么办"；Flash 的读/写/擦由消费仓实现，操作接口直接复用 `axk_slot_io_t`。**
 
-**本版拍板（2026-12-14）**
+**拍板记录（2026-12-14）**
 
-| # | 决策 | 落到本文 |
+| # | 决策 | 落点 |
 |---|---|---|
-| D1 | **直接复用 `axk_slot_io_t`**，不新开 `axk_store_io_t` | §二、§四、§五、§七 |
-| D2 | **state 恢复关机前的状态**（读回上次持久化的 phase/last_diag/boot_ok），不是默认 IDLE | §五、§六、§十 |
-| D3 | **内核不做 OTA** → 状态只留 `IDLE/RUN/FAULT`，删掉 `UPGRADE` | §五 |
-| D4 | **内核给出所需空间**，产品分区表自行评估留多少 | §八 |
-| D5 | 值模型与迁移：**先评估优缺点再决定**（本轮未定） | §九 |
+| D1 | **直接复用 `axk_slot_io_t`**（不新开 `axk_store_io_t`） | §二、§四、§五、§七 |
+| D2 | **state 恢复关机前的状态**（读回上次 commit 的 `phase/last_diag/boot_ok`） | §五、§六（P11） |
+| D3 | **内核不做 OTA** → 状态只留 `IDLE/RUN/FAULT`，无 `UPGRADE` | §五 |
+| D4 | **内核给出所需空间**，产品分区表自行评估 | §八 |
+| D5 | **值模型 A（定长槽）+ 迁移 M1（内核检测 `schema_ver` → 调消费仓回调）** | §四、§九 |
+| D6 | 单生产者、任务上下文调用、内核不加锁（默认假设，无并发访问需求时成立） | §二、§七 |
 
 ---
 
@@ -20,12 +21,12 @@
 
 | 归本仓（内核） | 归消费仓（产品仓 / 板级） |
 |---|---|
-| 持久化镜像格式（头、CRC、序号、版本） | **`axk_slot_io_t` 三个回调的实现**：把 read/write/erase 映射到 SDK Flash 驱动、片上/外部 Flash、文件或 RAM |
-| A/B 两份交替写入、写序、掉电半写判定 | 在分区表/地址空间里划出状态区与参数区（各 2 个擦除扇区，大小见 §八） |
-| 启动扫描、选最新有效份、坏份回退 | 扇区字节数、区域基址（放进 `ctx` 或分区表） |
-| 默认值、键表、值校验、版本迁移策略 | 参数键表的定义（键 id、默认值、值长度） |
-| 状态机迁移表、非法迁移拒绝、恢复点 | 何时保存恢复点（例如状态迁移后、故障后、周期保存） |
-| 全部纯逻辑测试（RAM/故障注入桩） | 真实 NOR 的擦写特性、去抖、磨损均衡（属驱动/产品层） |
+| 持久化镜像格式（头、CRC、序号、版本） | **`axk_slot_io_t` 三个回调的实现**：read/write/erase 映射到 SDK Flash 驱动/分区 |
+| A/B 两份交替写入、写序、掉电半写判定 | 分区表里划出状态区与参数区（各 2 个擦除扇区，大小见 §八） |
+| 启动扫描、选最新有效份、坏份回退 | 扇区字节数、区域基址（放进 `ctx`） |
+| 默认值、键表、**版本迁移流程（M1）** | 参数键表定义、**迁移回调的实现**（`axk_param_migrate_fn`） |
+| 状态机迁移表、非法迁移拒绝、恢复点 | 何时调用 `commit`（状态迁移后/心跳后等） |
+| 全部纯逻辑测试（RAM/故障注入桩） | 真实 NOR 擦写特性、去抖、磨损均衡（驱动/产品层） |
 
 **内核不碰 Flash 驱动、不做 OTA、不做磨损均衡**（OTA 整体归产品仓，2026-12-14 已定）。
 
@@ -37,134 +38,123 @@
 
 ```c
 typedef struct axk_slot_io {
-    int32_t (*read)(void *ctx, uint32_t off, void *buf, uint32_t len);   /**< 读，off 相对槽区起点 */
-    int32_t (*write)(void *ctx, uint32_t off, const void *buf, uint32_t len); /**< 写（擦后即可写） */
-    int32_t (*erase)(void *ctx, uint32_t off, uint32_t len);            /**< 擦，按擦除粒度对齐 */
-    void    *ctx;                                                        /**< 回调上下文 */
+    int32_t (*read)(void *ctx, uint32_t off, void *buf, uint32_t len);
+    int32_t (*write)(void *ctx, uint32_t off, const void *buf, uint32_t len);
+    int32_t (*erase)(void *ctx, uint32_t off, uint32_t len);
+    void    *ctx;
 } axk_slot_io_t;
 ```
 
-**复用方式**：state 与 param 各传一份 `axk_slot_io_t` 实例；`ctx` 里放各自的区域基址（或用不同
-回调），`off` 相对**本镜像区域起点**。消费仓只需一套 `board_store_read/write/erase` 再配两个 ctx。
+state 与 param 各传一份 `axk_slot_io_t`；`ctx` 里放各自区域基址（或不同回调），`off` 相对**本镜像区域起点**：
 
-**对消费仓实现的硬要求**（内核按这些前提处理）：
-
-| # | 要求 | 说明 |
+| # | 对消费仓实现的要求 | 说明 |
 |---|---|---|
-| S1 | 同步完成、任务上下文调用 | 内核不加锁；禁止在中断里调用本模块 |
-| S2 | `off` 相对"本镜像区域起点" | 状态区与参数区各自一个区域，由消费仓在 `ctx` 里区分基址 |
-| S3 | `write` 只写已擦除区域，不跨扇区 | 内核保证发起时目标扇区已擦除；`write` 实现可按编程粒度分批，失败须返回 `AXK_ERROR` |
-| S4 | `erase(off, len)` 对齐消费仓擦除粒度 | 内核按 `cfg.sector_bytes` 整扇区擦除；`sector_bytes` 必须是消费仓擦除粒度的整数倍 |
-| S5 | 读失败/越界必须返回错误 | 不允许返回垃圾数据当成功（内核仍会校验 CRC，但不替驱动兜底） |
-| S6 | 写失败时介质内容不确定 | 内核的写序 + CRC 已能识别并回退旧份；消费仓**不需要**实现事务 |
-
-> 与 slot 的差异仅在于区域大小和内容：slot 的 `axk_slot_init` 会按 slot 布局读 2×16 KB；state/param
-> 的 `cfg.sector_bytes` 由消费仓传入（见 §八），内核只访问 `[0, 2×sector_bytes)`。
+| S1 | 同步完成、任务上下文调用 | 内核不加锁；禁止在中断里调用本模块（单生产者） |
+| S2 | `off` 相对"本镜像区域起点" | 状态区/参数区各自一个区域，由消费仓在 `ctx` 里区分基址 |
+| S3 | `write` 只写已擦除区域，不跨扇区 | 内核保证发起时目标扇区已擦除；可按编程粒度分批，失败须 `AXK_ERROR` |
+| S4 | `erase(off, len)` 对齐擦除粒度 | 内核按 `cfg.sector_bytes` 整扇区擦除；`sector_bytes` 必须是擦除粒度整数倍 |
+| S5 | 读失败/越界必须返回错误 | 不允许把垃圾数据当成功（内核仍会用 CRC/格式校验兜底） |
+| S6 | 写失败时介质内容不确定 | 内核算头 + CRC + 写序已能识别并回退旧份；消费仓不需要事务 |
 
 ---
 
 ## 三、镜像格式（每份副本 = 1 个擦除扇区，共 A/B 两份）
 
-所有字段小端；头部 24 字节，载荷紧随其后：
+小端布局，头部 24 字节（头 + 载荷；`payload_len ≤ sector_bytes - 24`）：
 
 ```
 偏移  长度  字段            说明
- 0     4   magic           'A','X','K','P'（0x504B5841，小端）
- 4     1   ver            镜像格式版本 = 1
- 5     1   flags           bit0=1 有效数据；其余保留 0
- 6     2   payload_len     载荷字节数（≤ sector_bytes - 24）
- 8     4   seq             写入序号，每次成功写入 +1（启动取两份中合法且 seq 更大的）
-12     4   payload_crc     CRC32(payload)（与 axk_crc32 同一实现）
-16     2   schema_ver      载荷结构版本（= 键表/状态字段的版本，用于迁移）
-18     2   reserved2       = 0
-20     4   hdr_crc         CRC32(偏移 0..19 的 20 字节)
-24     ... payload         长度 = payload_len
+ 0     4   magic           'AXKP'（0x504B5841，小端）
+ 4     1   ver             = 1
+ 5     1   flags           bit0=1 VALID（提交点）；其余保留必须 0
+ 6     2   payload_len     ≤ sector_bytes - 24
+ 8     4   seq             每次成功提交 +1；比较按 32 位有符号差值（回绕安全），相等取 A
+12     4   payload_crc     CRC32(payload)
+16     2   schema_ver      载荷结构版本（迁移用）
+18     2   reserved        = 0
+20     4   hdr_crc         CRC32(偏移 0..19)
+24     ... payload
 ```
 
-头部 24 字节作为"提交记录"写（`hdr_crc` 覆盖 0..19）；`payload_len` 必须 ≤ `sector_bytes - 24`，
-启动扫描时据此判界，不允许依赖扇区容量猜长度。
+**写序**（`axk_persist_commit`）：
 
-**写入顺序（写坏的判定就是"头不合法"）**：
-
-1. 选**非当前**的那份（A/B 交替）；没有合法份时固定从 A 开始；
+1. 选**非当前**份（A/B 交替；无有效份时从 A 开始）；
 2. `erase(sector)`；
-3. `write(payload)` 到 `off=24`；
-4. `read` 回读 payload 并 `CRC32` 比对（不一致 → 失败，不写头）；
-5. 最后写 24 字节头部（`magic..hdr_crc`）——**头部写完才算提交**（`flags` bit0 置 1）。
+3. `write(payload, off=24)`；
+4. `read` 回读**逐字节比对**（不一致/读失败 → 失败，不写头）；
+5. **最后写 24 字节头** = 提交点。
 
-任何一步失败或掉电：该份头部不合法/CRC 不符 → 启动扫描忽略它，另一份仍是旧的完整值。
-不需要事务日志、不需要额外备份扇区。
+任何一步失败/掉电：该份头不合法 → 启动扫描忽略它，旧份仍有效；无须事务日志与额外扇区。
+`seq` 新值 = `当前 seq + 1`（32 位回绕）；相等时启动取 A。成功提交后 `degraded` 清零。
 
-**启动选择**：两份都验（magic、ver、flags、hdr_crc、payload_crc）→ 取合法且 seq 较大者；
-一样大取 A。**两份都不合法**：参数用默认值、状态用初始值（并记录 `source=DEFAULT`）；
-如果只是某一份坏，记录 `source=OTHER` 供上层诊断（是否修复写回由下次 `commit` 自然完成）。
+**启动扫描**（`axk_persist_probe` + CRC32）：头合法（magic/ver/flags/hdr_crc/payload_len）、
+`flags.VALID=1`、`payload_len` 不超界，再校验载荷 CRC 与内容合法性 → 取合法且 seq 较新者；
+某份坏或某次读失败 → 该份无效并置 `degraded=1`（init 仍返回 `AXK_OK`，保证开机可用）；
+两份都不合法 → 参数默认值、状态 `IDLE`，`source=0`、`degraded=1`。
+
+`degraded` 语义：**1 = 有一份损坏或探测读失败**（头部非空但非法、CRC 不符、校验不过）；
+空白扇区不算损坏。成功 commit 会覆盖掉坏份并把 degraded 清零。
 
 ---
 
-## 四、`service/param` 契约
+## 四、`service/param` 契约（已实现，头文件 [axk_param.h](../include/axk/service/axk_param.h)）
 
-**值模型**：**待 §九 评估后定案**。当前草案按下表（定长槽）写，便于 §八 算空间；若评估改选变长
-（TLV），载荷布局与 `VAL_MAX` 会变，§八 的空间公式同步按评估结论更新。
+**值模型（A 定长槽）**——已定：
 
-| 项 | 草案值 | 说明 |
+| 项 | 值 | 说明 |
 |---|---|---|
-| 最大键数 `AXK_PARAM_MAX_KEYS` | 16 | 超过则 `init` 失败（编译期表，不动态分配） |
-| 单值最大 `AXK_PARAM_VAL_MAX` | 32 字节 | 数值/枚举用小端整数；字符串/二进制直接字节；**内核不解释语义** |
-| 镜像最大载荷 | `AXK_PARAM_MAX_KEYS × (4 + AXK_PARAM_VAL_MAX)` = 576 字节（16 键时） | 必须 ≤ `sector_bytes - 24` |
-| 载荷布局 | 按键表顺序的定长条目：`key(u16 LE) + len(u8) + reserved(u8) + value[AXK_PARAM_VAL_MAX]`（不足补 0） | 按 key 识别条目，键表顺序变化/删键也能迁移 |
+| 最大键数 `AXK_PARAM_MAX_KEYS` | 16 | 超了 `init` 返回 `AXK_ERROR`（编译期容量，不动态分配） |
+| 单值最大 `AXK_PARAM_VAL_MAX` | 32 字节 | 数值/枚举/字符串/二进制都按字节；内核不解释语义 |
+| 每条 `AXK_PARAM_ENTRY_BYTES` | 4 + 32 = 36 | `key(u16 LE)+len(u8)+reserved(u8)+value[32]`（不足补 0） |
+| 载荷上限 `AXK_PARAM_PAYLOAD_MAX` | 16×36 = 576 | 必须 ≤ `sector_bytes - 24` |
+| 默认 `schema_ver` | 1 | `cfg.schema_ver = 0` 时取该值 |
 
-**键表**由消费仓在 `init` 时传入（默认值 + 长度上限）：
+**键表**（消费仓静态表，生命周期须长于实例）：`{ key(u16, 写入后永不复用), len(u16 ≤ 32), def(可为空=全 0) }`；
+`nkeys` 必须 1..16，键 id 不得重复。
 
-```c
-typedef struct axk_param_key {
-    uint16_t key;        /**< 稳定键 id，写入镜像后永不复用 */
-    uint16_t len;        /**< 值长度（字节），≤ AXK_PARAM_VAL_MAX */
-    const uint8_t *def;  /**< 默认值（len 字节，可为空表示全 0） */
-} axk_param_key_t;
-
-typedef struct axk_param_cfg {
-    const axk_param_key_t *keys;   /**< 默认值键表，不可为空 */
-    uint32_t               nkeys;  /**< 键数，≤ AXK_PARAM_MAX_KEYS */
-    uint32_t               sector_bytes; /**< 每个扇区字节数（≥ 24 + 最大载荷；对齐消费仓擦除粒度） */
-} axk_param_cfg_t;
-```
-
-**API 草案**：
+**API**（完整注释见头文件）：
 
 ```c
-/* 初始化：扫描 A/B，取最新合法份加载到 RAM；无合法份 → 默认值。
-   io 直接复用 axk_slot_io_t；ctx 为消费仓区域基址。 */
 int32_t axk_param_init(axk_param_t *p, const axk_slot_io_t *io, const axk_param_cfg_t *cfg);
-
-/* 读/写 RAM 副本（不落盘）。未知键、长度不符一律 AXK_ERROR；set 不校验值的语义。 */
 int32_t axk_param_get(const axk_param_t *p, uint16_t key, void *out, uint32_t cap, uint32_t *out_len);
 int32_t axk_param_set(axk_param_t *p, uint16_t key, const void *val, uint32_t len);
-
-/* 落盘：仅当有改动才写（A/B 交替）；失败返回 AXK_ERROR，旧份仍有效，RAM 值不变 */
 int32_t axk_param_commit(axk_param_t *p);
-
-/* 恢复默认值（仅 RAM，需 commit 才落盘）；factory 清两扇区 */
-int32_t axk_param_reset_defaults(axk_param_t *p);
-int32_t axk_param_factory_reset(axk_param_t *p);
-
-/* 读镜像来源与状态（诊断/日志用） */
+int32_t axk_param_reset_defaults(axk_param_t *p);   /* 仅 RAM，需 commit */
+int32_t axk_param_factory_reset(axk_param_t *p);    /* 擦 A/B 两扇区 + RAM 默认值 */
 int32_t axk_param_status(const axk_param_t *p, uint8_t *source, uint32_t *seq, uint8_t *degraded);
-/* source: 0=DEFAULT 1=A 2=B；degraded: 1=有一份损坏 */
 ```
 
+`cfg`：`{ keys, nkeys, sector_bytes, schema_ver, reserved, migrate }`。
+实例 `axk_param_t` 约 **1.2 KB**（当前值缓冲 + 读/迁移暂存各 576 B），必须静态分配。
+
 **语义**：
-- `set` 后**不自动落盘**：由调用方在合适时机 `commit`（避免频繁写 Flash）；掉电丢的是未 commit 的改动；
-- `commit` 成功即返回后介质上可取到新值（消费仓 `write` 返回即落盘）；失败**不留半份有效数据**；
-- `schema_ver` 不同的处理见 §九（迁移机制三选一，待评估决定）。
+- `set` 只改 RAM（`dirty`），**不自动落盘**；掉电丢的是未 commit 的改动；
+- 同值 `set` 不置 `dirty`，`commit` 无改动时不产生任何写/擦（no-op）；
+- `commit` 失败：旧份仍有效、RAM 值与 `dirty` 不变，可重试；
+- `get`/`set` 未知键、长度不符、空指针一律 `AXK_ERROR`；
+- `init`：头合法且内容不符/版本无法迁移 → 该份无效（`degraded=1`）并尝试另一份/默认值；
+  io 读失败同样按该份无效处理，`init` 仍返回 `AXK_OK`。
+
+**版本迁移（M1，已定）**：
+
+```c
+typedef int32_t (*axk_param_migrate_fn)(uint16_t from_ver, const uint8_t *old_payload,
+                                        uint32_t old_len, uint8_t *out_payload,
+                                        uint32_t out_cap, uint32_t *out_len);
+```
+
+内核发现 `hdr.schema_ver ≠ cfg.schema_ver` → 校验旧载荷 CRC → 调回调 → **校验输出**（长度必须为
+`nkeys × 36`、逐条 `key/len` 与当前键表一致）→ 加载并把 `dirty` 置 1（下次 `commit` 按新版本落盘）。
+回调为空、回调返回错误、输出不符 → 该份按无效处理（回退另一份或默认值），不修改旧镜像。
+旧载荷长度 > 576 → 该份无效。
 
 ---
 
-## 五、`service/state` 契约（状态机 + 恢复点）
+## 五、`service/state` 契约（已实现，头文件 [axk_state.h](../include/axk/service/axk_state.h)）
 
-**状态**：`IDLE(0) / RUN(1) / FAULT(2)`。**没有 `UPGRADE`**：内核不做 OTA，升级流程归产品仓，
-产品在升级前把状态迁到 `IDLE` 或由产品自己停止调度即可。
+**状态**：`IDLE(0) / RUN(1) / FAULT(2)`；**无 `UPGRADE`**（内核不做 OTA）。
 
-**迁移合法性表**（非法迁移返回 `AXK_ERROR` 且不改状态）：
+**迁移合法性表**（非法迁移 `AXK_ERROR` 且不改状态；自迁移也不允许）：
 
 | 从 \ 到 | IDLE | RUN | FAULT |
 |---|---|---|---|
@@ -172,137 +162,126 @@ int32_t axk_param_status(const axk_param_t *p, uint8_t *source, uint32_t *seq, u
 | RUN | ✓ | — | ✓ |
 | FAULT | ✓ | — | — |
 
-**API 草案**：
+**API**：
 
 ```c
 typedef struct axk_state_snap {
-    uint8_t  phase;      /**< 当前状态（axk_state_phase_t：IDLE/RUN/FAULT） */
-    uint8_t  last_diag;  /**< 最近一次故障诊断码（axk_diag_t） */
-    uint16_t reserved;
-    uint32_t boot_ok;    /**< 连续正常启动/心跳计数（由消费仓更新） */
-} axk_state_snap_t;
+    uint8_t  phase;      /* IDLE/RUN/FAULT */
+    uint8_t  last_diag;  /* 进入 FAULT 时记录 */
+    uint16_t reserved;   /* 0 */
+    uint32_t boot_ok;    /* 连续正常启动/心跳计数，由消费仓更新 */
+} axk_state_snap_t;      /* 落盘载荷 = 8 字节小端 */
 
-typedef struct axk_state_cfg {
-    uint32_t sector_bytes;   /**< 每个扇区字节数（≥ 24 + sizeof(axk_state_snap_t)） */
-} axk_state_cfg_t;
+typedef struct axk_state_cfg { uint32_t sector_bytes; } axk_state_cfg_t;
 
-int32_t axk_state_init(axk_state_t *st, const axk_slot_io_t *io, const axk_state_cfg_t *cfg); /* 读恢复点 */
-int32_t axk_state_get(const axk_state_t *st, axk_state_snap_t *out);   /* 只读快照 */
-int32_t axk_state_transition(axk_state_t *st, uint8_t to, uint8_t diag); /* 按迁移表；非法拒绝 */
-int32_t axk_state_commit(axk_state_t *st);   /* 把恢复点落盘（A/B 交替，同 §三） */
+int32_t axk_state_init(axk_state_t *st, const axk_slot_io_t *io, const axk_state_cfg_t *cfg);
+int32_t axk_state_get(const axk_state_t *st, axk_state_snap_t *out);
+int32_t axk_state_transition(axk_state_t *st, uint8_t to, uint8_t diag); /* FAULT 时记 last_diag */
+int32_t axk_state_set_boot_ok(axk_state_t *st, uint32_t boot_ok);         /* 只改 RAM */
+int32_t axk_state_commit(axk_state_t *st);                               /* dirty 才写 */
+int32_t axk_state_status(const axk_state_t *st, uint8_t *source, uint32_t *seq, uint8_t *degraded);
 ```
 
-状态镜像的载荷 = `axk_state_snap_t`（8 字节，小端按字段顺序）；`schema_ver` 用于将来加字段。
-
-**掉电恢复语义（按 D2）**：`init` 读到合法恢复点 → **state 就恢复成关机前的值**
-（`phase/last_diag/boot_ok` 原样恢复，`RUN` 重启后仍为 `RUN`）；没有合法恢复点时才是 `IDLE/NONE/0`。
-**状态的落盘时机由产品决定**：内核只提供 `axk_state_commit`；产品在每次状态迁移后或周期调用它。
-`RUN` 下是否立即重新执行程序由产品的 T1 任务按恢复后的状态决定（内核只恢复状态值，不替产品启动调度）。
-
----
-
-## 六、掉电/故障的判据（无硬件可全测）
-
-| # | 注入点 | 期望 |
-|---|---|---|
-| P1 | 空介质（全 0xFF） | `init` 成功，参数为默认值、状态为 IDLE；`source=DEFAULT` |
-| P2 | 正常 `commit` 后断电重启 | 读回**新值**（参数/恢复点一致，状态 = 关机前），`source` 指向新份 |
-| P3 | 写 payload 一半掉电（`write` 只完成部分然后返回错误） | 重启仍是**旧值**（旧份有效）；不允许出现"半个新值" |
-| P4 | 头部只写了一半就掉电 | 该份头校验失败 → 忽略；旧份生效；不崩、不卡死 |
-| P5 | 擦除后未写就直接掉电 | 该份全 0xFF → 忽略；旧份生效 |
-| P6 | 任意一份翻 1 bit（CRC 不符） | 回退另一份（`degraded=1`）；下次 `commit` 自然重建坏份 |
-| P7 | 两份都坏 | 参数默认、状态 IDLE，不返回未初始化；`degraded=1` |
-| P8 | `write`/`erase`/`read` 返回 `AXK_ERROR` | `commit` 返回错误，旧值仍可读；重试成功后可继续 |
-| P9 | 序号回绕（`seq` 跨 2^32） | 仍能选出"较新"的一份（按无符号差值比较或显式回绕规则，冻结时定） |
-| P10 | 全部掉电点扫描 | 对 `commit` 过程的每一次 `write`/`erase` 前后各注入一次"断电"（用桩记录操作序列逐点重放），P3–P5 不变式都成立 |
-| **P11** | **状态跨断电恢复** | 关机前最后一个已 `commit` 的 state（含 phase、last_diag、boot_ok）在下次 `init` 后**完全一致**；没有 `commit` 过的变更丢失是预期行为（掉的是未提交的改动） |
-
-**测试用桩**（内核仓提供 `tests/test_state_param.c`）：
-- `axk_slot_io_t` 的 RAM 后端：模拟擦除粒度扇区，`erase` 填 0xFF，`write` 只能写已擦除单元
-  （写前未擦 / 写已写过单元 → 直接返回 `AXK_ERROR`，把写序错误当场抓住）；
-- 断电注入：桩在每个 `write`/`erase` 后返回错误并停止，重启时用同一块 RAM 再 `init`；
-- 覆盖率门槛：新增行 ≥95%；`commit`/`init` 全分支（含 io 失败）走完。
+**掉电恢复（D2）**：`init` 读到合法恢复点 → **原样恢复关机前的 `phase/last_diag/boot_ok`**
+（`RUN` 重启后仍是 `RUN`）；无合法恢复点 → `IDLE/NONE/0`。`RUN` 下是否立即执行程序由产品
+T1 任务按恢复后的状态决定（内核只恢复状态值）。`commit` 时机由产品决定（每次迁移后/心跳后）。
+状态载荷固定 8 字节、`schema_ver` 固定 1，**版本不符按无效处理**（无迁移回调）。
+`axk_state_t` 很小，可静态分配；同样单生产者。
 
 ---
 
-## 七、消费仓要做的接线（最小）
+## 六、掉电/故障判据与覆盖（P1–P11）
+
+| # | 注入点 | 期望 | 覆盖 |
+|---|---|---|---|
+| P1 | 空介质（全 0xFF） | `init` 成功，参数默认值、状态 IDLE；`source=0`、`degraded=0` | `param`/`state` 用例 |
+| P2 | 正常 `commit` 后断电重启 | 读回新值（参数/恢复点一致，状态 = 关机前）；`source` 指向新份 | `param`/`state` 用例 |
+| P3 | 写载荷一半掉电（写一半后报错） | 重启仍是旧值；不允许"半个新值" | 断电扫描（`partial=1`） |
+| P4 | 头写一半/尚未写就掉电 | 该份头非法 → 忽略；旧份生效 | 断电扫描（budget 0..3 × partial 0/1） |
+| P5 | 擦除后未写就掉电 | 该份全 0xFF → 忽略；旧份生效 | 断电扫描 |
+| P6 | 任一份翻 1 bit（CRC 不符） | 回退另一份（`degraded=1`）；下次 `commit` 重建坏份并清 degraded | `case_corrupt_one` / state 坏份用例 |
+| P7 | 两份都坏 | 参数默认值 / 状态 IDLE；`source=0`、`degraded=1` | `case_corrupt_both` / state 两份坏 |
+| P8 | `read`/`write`/`erase` 返回错误 | `commit` 报错、旧值仍可读；故障消除后重试成功 | 断电扫描 + 读失败/回读失败用例 |
+| P9 | `seq` 跨 2^32 回绕 | 仍能选出更新的一份；同 seq 选 A | `case_seq_wrap`（param 与 state） |
+| P10 | **每一个写/擦操作点**前后断电 | `commit` 成功→新值，失败→旧值；无第三种结果 | 断电扫描 `budget=0..3 × partial=0/1` |
+| P11 | 状态跨断电恢复 | 重启后 `phase/last_diag/boot_ok` 必须等于最后一次 commit 的值；未 commit 的改动丢失 | `test_state.c` 的恢复与断电扫描 |
+
+**测试文件（内核仓，全部可在主机上跑）**：
+- `tests/axk_store_stub.h`：RAM 后端模拟 NOR —— **写前必擦**（目标字节非 0xFF 直接报错）、擦除置 0xFF、
+  按预算对写/擦/读注入失败或"半写/半擦"，`corrupt_read` 模拟回读不一致；
+- `tests/test_param.c`：P1–P10 + 迁移 M1 + 回绕 + 边界参数；
+- `tests/test_state.c`：P11 + 3×3 迁移表全组合 + 坏份/回绕 + 断电扫描；
+- `tests/test_persist.c`：镜像层白盒（头字段全部非法分支、探测、`seq` 比较、commit 参数校验与写序）。
+
+镜像层实现：`src/components/service/persist/axk_persist.c` + `include/axk/service/axk_persist.h`
+（内核共享头，内核只允许 include `axk/...`；不建议消费仓直接调用）。
+
+**验证结果（2026-12-14）**：ctest linux 38 / sim 29 / E1 34 / TSan 38（0 race）/ Windows 31 全绿；
+覆盖率：`axk_persist.c` 100%、`axk_param.c` 98.6%、`axk_state.c` 99.3%、全仓 96.7%（门槛 95%）。
+
+---
+
+## 七、消费仓接线（最小）
 
 ```c
-/* 消费仓（产品仓）实现：读/写/擦各自区域（与 axk_slot_io_t 完全同形，直接复用） */
+/* 消费仓实现：读/写/擦映射到自己的 Flash 驱动/分区（与 axk_slot_io_t 同形，直接复用） */
 static int32_t board_store_read(void *ctx, uint32_t off, void *buf, uint32_t len)  { /* flash read */ }
 static int32_t board_store_write(void *ctx, uint32_t off, const void *buf, uint32_t len) { /* flash write */ }
 static int32_t board_store_erase(void *ctx, uint32_t off, uint32_t len) { /* flash erase */ }
 
 static const axk_slot_io_t s_param_io = { board_store_read, board_store_write, board_store_erase, &s_param_region };
 static const axk_slot_io_t s_state_io = { board_store_read, board_store_write, board_store_erase, &s_state_region };
+
+static axk_param_t g_param;   /* 约 1.2 KB，必须静态/全局 */
+static axk_state_t g_state;
 ```
 
-分区表按 §八 的空间要求给 state 与 param 各留 2 个擦除扇区（A/B）；
-`axk_param_init(&p, &s_param_io, &cfg)`、`axk_state_init(&st, &s_state_io, &cfg)`。
-消费仓不需要实现校验、写序、回退、迁移策略——那些在内核。
+分区表按 §八 给 state 与 param 各留 2 个擦除扇区（A/B）；`cfg` 里填键表（默认值）与 `sector_bytes`；
+有版本升级时提供 `migrate` 回调、并让 `schema_ver` 随版本递增。消费仓不需要实现校验、写序、
+回退、迁移流程——那些在内核。
 
 ---
 
-## 八、所需空间（供产品分区表自行评估）
+## 八、所需空间（产品分区表自行评估）
 
-内核只访问每个区域的 `[0, 2 × sector_bytes)`：A/B 各 1 个扇区。每份镜像 = 24 字节头 + 载荷，
-所以要求 **`sector_bytes ≥ 24 + 载荷上限`**，且 `sector_bytes` 是消费仓擦除粒度的整数倍。
+内核只访问每个区域的 `[0, 2 × sector_bytes)`（A/B 各 1 个扇区）；要求
+**`sector_bytes ≥ 24 + 载荷上限`** 且是消费仓擦除粒度的整数倍。
 
-| 镜像 | 载荷上限（当前草案） | 每份最小字节数（头 + 载荷） | 所需扇区 |
+| 镜像 | 载荷上限 | 每份最小（24 头 + 载荷） | 扇区数 |
 |---|---|---|---|
-| state | `sizeof(axk_state_snap_t)` = **8 B** | **32 B** | 2 个（A/B） |
-| param | `AXK_PARAM_MAX_KEYS × (4 + AXK_PARAM_VAL_MAX)` = 16 × 36 = **576 B**（键数/值上限可调） | **600 B** | 2 个（A/B） |
+| state | 8 B（`axk_state_snap_t`） | **32 B** | 2（A/B） |
+| param | `nkeys × 36`：16 键时 **576 B** | **600 B**（16 键时） | 2（A/B） |
 
-**按常见擦除粒度算出的分区需求**（`sector_bytes` 取满足上表的最小粒度整数倍）：
-
-| 消费仓擦除粒度 | state 每扇区 | param 每扇区 | **两个区合计**（2 扇区 × 2 区） |
+| 消费仓擦除粒度 | state 每扇区 | param 每扇区（16 键） | 两区合计（2 扇区 × 2 区） |
 |---|---|---|---|
-| 256 B | 256 B | 768 B（600 → 3×256） | 2×(256+768) = **2 KB** |
+| 256 B | 256 B | 768 B（600 → 3×256） | **2 KB** |
 | 1 KB | 1 KB | 1 KB | **4 KB** |
 | 2 KB | 2 KB | 2 KB | **8 KB** |
 | 4 KB | 4 KB | 4 KB | **16 KB** |
 
-- `sector_bytes` 由消费仓在 `cfg` 里传（state 与 param 可不同，也可相同）；
-- 若产品键数或单值上限改了，按公式重算：`每扇区 ≥ 24 + nkeys × (4 + VAL_MAX)`（定长槽模型）；
-- 若改值为 TLV 变长（见 §九），容量按"实际已存键值总长 + 每项 4 字节头 + 头部"估算；
-- **建议**：给两个区都留 ≥ 4 KB 扇区（合计 16 KB，4 个扇区），便于将来加键/改值上限；具体由产品分区表定。
+`sector_bytes` 由消费仓在 `cfg` 里传（state/param 可不同）；键数或值上限改动后按公式重算。
+**建议**：两个区都留 ≥ 4 KB 扇区（合计 16 KB）便于以后加键/扩值上限；具体由产品分区表定。
 
 ---
 
-## 九、值模型与迁移方案评估（待决策）
+## 九、值模型与迁移选型记录（D5：A + M1）
 
-### 9.1 值存储形态
-
-| 方案 | 优点 | 缺点 |
+| 方案 | 结论 | 理由 |
 |---|---|---|
-| **A 定长槽（当前草案）**：每项 `key(2)+len(1)+rsv(1)+value[VAL_MAX]` | 解析最简单、无游标越界风险；空间/时间可预测（R/W 一次到位）；按键 id 对齐，键表顺序变化不破坏旧镜像；测试桩容易做 | 小值也占 `4+VAL_MAX`；单值上限固定（当前 32 B，字符串/大块放不下）；改 `VAL_MAX`/`MAX_KEYS` 需升 `schema_ver` 并迁移（见 9.2） |
-| **B TLV 变长**：`key(2)+type(1)+len(1)+value(len)` 顺序排列，以"条目数/总长"收尾 | 省 Flash（只存实际值）；单值可很长（字符串/证书/大参数）；加键不浪费 | 解析要游标+边界检查（越界/截断风险）；镜像大小不定、空间要按最坏估；测试面更大 |
-| **C 固定结构体镜像**（无 key，直接按字段顺序存整个 struct） | 读写最直接；迁移=新旧 struct 对比 | 任何字段增删都改 `schema_ver`、旧镜像只能整包迁移；产品差异大时内核无法通用（键表/长度写死内层）；不适合作为通用 `service/param` |
+| **A 定长槽**（`key+len+value[32]`） | **选用** | 解析最简单、无游标越界；空间/耗时确定；按键 id 对齐，键表顺序变化不破坏旧镜像；A/B 写序与掉电判据容易钉死；阈值/开关/枚举/短字符串够用 |
+| B TLV 变长 | 未选（将来长值需求再评估） | 省 Flash、可长值，但游标/边界风险与测试面更大、空间按最坏估 |
+| C 固定结构体镜像 | 未选 | 产品差异会写死进内核；任何字段增删都要整包迁移，不能做通用 `service/param` |
 
-**倾向**：A（通用定长槽）足以覆盖当前"阈值/开关/枚举/短字符串"类参数；**B 作为将来需要长值时再评估**；
-C 不作为通用接口。
-
-### 9.2 版本迁移机制（针对 A 或 B 都适用）
-
-| 方案 | 优点 | 缺点 |
-|---|---|---|
-| **M1 内核检测版本差异 → 调消费仓回调** `axk_param_migrate(old_ver, old, old_len, out, cap, &new_len)` | 迁移规则（产品相关）留给消费仓，内核只管流程与校验；失败可统一回退默认值 | 回调契约要定义（旧/新缓冲区、长度、失败语义）；内核与消费仓接口多一处 |
-| **M2 消费仓在 `init` 后自行迁移**（内核只给原始载荷读取 + 替换写） | 内核最简单 | 消费仓容易忘；开机到迁移之间状态不一致（RAM 已默认但 Flash 还是旧版）；失败时半迁移更难说清 |
-| **M3 不迁移，版本不符直接回退默认值** | 零成本、最安全 | 升级一次掉全部用户配置，不可接受（除首次实现来不及） |
-
-**倾向**：M1（内核负责流程、消费仓提供迁移函数）；M3 仅作为 M1 未实现时的兜底。
-**待你拍板**：A/B/C 与 M1/M2/M3 各选一个（或组合，如 A+M1），我据此冻结 v1.0 后开工 M5。
+迁移机制：**M1（内核检测 `schema_ver` → 调消费仓 `axk_param_migrate_fn`）**已选用——
+迁移规则属产品，流程/校验/回退归内核。M2（消费仓在 init 后自迁移）与 M3（版本不符直接回默认）
+未选用（M2 有开机窗口不一致，M3 升级会掉全部配置）。
 
 ---
 
-## 十、仍待确认项
+## 十、仍待确认（非阻塞）
 
-1. **值模型与迁移**（§九）：选型 A/B/C + 迁移机制 M1/M2/M3。
-2. **并发与调用上下文**：io 回调与 state/param API 只在任务上下文调用、不加锁（单生产者）——
-   上一版未反对，本版先按**单生产者、任务上下文**写；若产品要多任务并发访问，需要加互斥或改设计，请明确。
-
-> 已关闭：D1 接口复用 `axk_slot_io_t`；D2 状态恢复关机前状态；D3 不设 UPGRADE 状态（内核不做 OTA）；
-> D4 空间给出公式与示例（§八）。
+1. **并发**：按单生产者、任务上下文调用、内核不加锁实现（D6）。若产品需要多任务并发访问
+   state/param，需另加互斥或改接口，请明确后再动。
 
 ---
 
@@ -310,5 +289,5 @@ C 不作为通用接口。
 
 - Flash 驱动 / 分区表 / 磨损均衡 / 写保护（产品仓）；
 - OTA 与固件升级流程（产品仓；内核没有 `UPGRADE` 状态）；
-- 损坏事件的告警与上报通道（产品仓经日志/上位机处理）；
-- 逻辑执行装配与无插件测试的细节（见 [exec-pluginless-test-plan.md](exec-pluginless-test-plan.md)）。
+- 损坏事件告警与上报通道（产品仓经日志/上位机处理）；
+- 逻辑执行装配与无插件测试细节（见 [exec-pluginless-test-plan.md](exec-pluginless-test-plan.md)）。

@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.25-bl618-freertos`
-- VERSION：`beta-v0.0.25 736b51a 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2`
-- 归档 SHA256：`523ff07cb06aa2c4806e7545a8b248d1875b876d70baa706100f0b63899a14a4`
+- 制品：`aipi-os-core-beta-v0.0.26-bl618-freertos`
+- VERSION：`beta-v0.0.26 5b4320f 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2`
+- 归档 SHA256：`47c00b600da3837a7bb75c8187ceb4f576fc26b9ec902486a02014a1d2f33c3f`
 
 ## 导出符号（产品可调用）
 
@@ -164,6 +164,34 @@ axk_slot.c.obj:
 00000000 T axk_slot_write_data
 00000000 t axk_slot_write_hdr
 
+axk_persist.c.obj:
+00000000 T axk_persist_commit
+00000000 t axk_persist_get_u32
+00000000 T axk_persist_hdr_get
+00000000 T axk_persist_hdr_put
+00000000 t axk_persist_hdr_put.part.0
+00000000 T axk_persist_probe
+00000000 T axk_persist_seq_newer
+
+axk_param.c.obj:
+00000000 t axk_param_build_defaults
+00000000 T axk_param_commit
+00000000 t axk_param_entries_valid
+00000000 T axk_param_factory_reset
+00000000 T axk_param_get
+00000000 T axk_param_init
+00000000 T axk_param_reset_defaults
+00000000 T axk_param_set
+00000000 T axk_param_status
+
+axk_state.c.obj:
+00000000 T axk_state_commit
+00000000 T axk_state_get
+00000000 T axk_state_init
+00000000 T axk_state_set_boot_ok
+00000000 T axk_state_status
+00000000 T axk_state_transition
+
 axk_abi.c.obj:
 00000000 T axk_sys_abi_tag
 00000000 T axk_sys_version
@@ -259,6 +287,28 @@ axk_diag.c.obj:
 
 axk_slot.c.obj:
          U axk_crc32
+         U memcpy
+         U memset
+
+axk_persist.c.obj:
+         U axk_crc32
+         U memcpy
+         U memset
+
+axk_param.c.obj:
+         U axk_crc32
+         U axk_persist_commit
+         U axk_persist_probe
+         U axk_persist_seq_newer
+         U memcmp
+         U memcpy
+         U memset
+
+axk_state.c.obj:
+         U axk_crc32
+         U axk_persist_commit
+         U axk_persist_probe
+         U axk_persist_seq_newer
          U memcpy
          U memset
 
