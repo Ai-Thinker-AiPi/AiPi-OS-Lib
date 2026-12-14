@@ -1,12 +1,16 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.19-bl618-freertos`
-- VERSION：`beta-v0.0.19 abc7eb6 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.1`
-- 归档 SHA256：`0bd54b546cf8dec37666dafbb27e4ac76cfa26c02408824b0d78d2f8dff1013b`
+- 制品：`aipi-os-core-beta-v0.0.20-bl618-freertos`
+- VERSION：`beta-v0.0.20 a88ae03 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.1`
+- 归档 SHA256：`1f47b383ea5fa56fa906d83640a0c4abf4ee4e973a807fb981896b6bc3acf5d0`
 
 ## 导出符号（产品可调用）
 
 ```text
+axk_crc.c.obj:
+00000000 T axk_crc16_xmodem
+00000000 T axk_crc32
+
 axk_prog.c.obj:
 00000000 T axk_prog_load
 00000000 t axk_prog_load_line
@@ -84,6 +88,30 @@ axk_ddcp.c.obj:
 00000000 t axk_ddcp_skip_ws
 00000000 T axk_ddcp_tool_id
 00000000 T axk_ddcp_tool_parse
+
+axk_link.c.obj:
+00000000 T axk_link_begin
+00000000 T axk_link_close
+00000000 T axk_link_count_blocks
+00000000 t axk_link_discard
+00000000 t axk_link_drop
+00000000 T axk_link_end
+00000000 t axk_link_expire_front
+00000000 T axk_link_feed
+00000000 T axk_link_init
+00000000 T axk_link_open
+00000000 t axk_link_parse
+00000000 T axk_link_poll
+00000000 T axk_link_reset
+00000000 T axk_link_send
+00000000 T axk_link_send_eot
+00000000 t axk_link_send_header
+00000000 T axk_link_set_sink
+00000000 T axk_link_set_xfer_sink
+00000000 T axk_link_stats_get
+00000000 T axk_link_tick
+00000000 t axk_link_tx_commit
+00000000 t axk_link_tx_flush
 
 axk_ddcp_transport.c.obj:
 00000000 t axk_ddcp_cancel
@@ -167,10 +195,13 @@ axk_mempool.c.obj:
 以及编译器运行库（`__ashldi3`、`__lshrdi3`、`__mulsi3` 等）。
 
 ```text
+axk_crc.c.obj:
+
 axk_prog.c.obj:
          U memset
 
 axk_runfile.c.obj:
+         U axk_crc32
          U axk_prog_validate
          U memset
 
@@ -190,6 +221,12 @@ axk_ddcp.c.obj:
          U memcpy
          U memset
          U strlen
+
+axk_link.c.obj:
+         U axk_crc16_xmodem
+         U memcpy
+         U memmove
+         U memset
 
 axk_ddcp_transport.c.obj:
          U axk_cap_reg_add
@@ -219,6 +256,7 @@ axk_diag.c.obj:
          U memset
 
 axk_slot.c.obj:
+         U axk_crc32
          U memcpy
          U memset
 

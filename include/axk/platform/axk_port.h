@@ -28,7 +28,7 @@ typedef enum axk_log_level {
  * @brief 逻辑通道编号：与硬件 UART 的对应关系由平台决定
  */
 typedef enum axk_chan_id {
-    AXK_CHAN_HOST   = 0,    /**< 上位机通道（真机走 USB CDC） */
+    AXK_CHAN_HOST   = 0,    /**< 上位机通道（USB-CDC / UART / WiFi 由平台决定；数据格式见 axk/comm/axk_link.h） */
     AXK_CHAN_PLUGIN = 1,    /**< 插件总线（真机走 UART） */
     AXK_CHAN_LOG    = 2     /**< 调试日志口 */
 } axk_chan_id_t;
