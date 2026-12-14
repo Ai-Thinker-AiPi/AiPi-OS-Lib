@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.20-bl618-freertos`
-- VERSION：`beta-v0.0.20 a88ae03 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.1`
-- 归档 SHA256：`1f47b383ea5fa56fa906d83640a0c4abf4ee4e973a807fb981896b6bc3acf5d0`
+- 制品：`aipi-os-core-beta-v0.0.21-bl618-freertos`
+- VERSION：`beta-v0.0.21 7faca03 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.1`
+- 归档 SHA256：`523ff07cb06aa2c4806e7545a8b248d1875b876d70baa706100f0b63899a14a4`
 
 ## 导出符号（产品可调用）
 
@@ -98,6 +98,7 @@ axk_link.c.obj:
 00000000 T axk_link_end
 00000000 t axk_link_expire_front
 00000000 T axk_link_feed
+00000000 t axk_link_finish_pending
 00000000 T axk_link_init
 00000000 T axk_link_open
 00000000 t axk_link_parse
@@ -112,6 +113,7 @@ axk_link.c.obj:
 00000000 T axk_link_tick
 00000000 t axk_link_tx_commit
 00000000 t axk_link_tx_flush
+00000000 t axk_link_tx_frame
 
 axk_ddcp_transport.c.obj:
 00000000 t axk_ddcp_cancel
