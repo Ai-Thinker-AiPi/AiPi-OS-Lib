@@ -276,6 +276,10 @@ diff /tmp/c_vectors.txt /tmp/py_vectors.txt && echo "C 与参考实现一致"
 
 > 接线与驱动归产品仓；本仓提供 `port_sample/aipi_os_link_sample.c` 作为
 > `g_axk_port.chan_*` 的适配样例。全部通过判据要求"注入后变红"。
+>
+> **已实测**：产品仓已在 AiPi-MagicV1（BL618DG）上用 USB-CDC 跑通本链路
+> （`f761b4d`，报告在制品库 `docs/usb-cdc-dev-report.md`：向量 A/B/C、200 KB 20+3 轮、
+> 故障注入 8/8、设备→主机背压、1 h 长稳 390/390）。下表保留为判据与覆盖面检查。
 
 | 编号 | 用例 | 步骤 | 判据 |
 |---|---|---|---|
