@@ -124,13 +124,16 @@ typedef struct axk_ddcp_transport {
 /**
  * @brief 初始化传输层
  *
- * @param[out] tp       实例，不可为空
+ * @param[in,out] tp    实例，不可为空；**首次调用前必须零初始化**
  * @param[in]  tx       发送回调，不可为空
  * @param[in]  tx_ctx   发送上下文，可为空
  * @param[in]  on_event 事件回调，可为空（为空则丢弃事件，只计不报）
  * @param[in]  ev_ctx   事件上下文，可为空
  * @return     int32_t  AXK_OK 成功；AXK_ERROR 参数为空、信号量创建失败或 OSAL 未就绪
  * @note 依赖 `g_axk_osal` 已就绪（产品侧启动时先装 OSAL 再调本函数）。
+ * @note 本函数用 `tp->initialized` 拒绝重复初始化，因此**读的是调用方给的内存**：
+ *       静态/全局对象天然全零，栈对象必须 `memset` 后再调（否则第一次 init 可能被
+ *       误判成"重复初始化"而失败）。重复调用返回 AXK_ERROR，不会破坏已建立的句柄。
  */
 int32_t axk_ddcp_transport_init(axk_ddcp_transport_t *tp, axk_ddcp_tx_fn tx, void *tx_ctx,
                                 axk_ddcp_event_fn on_event, void *ev_ctx);

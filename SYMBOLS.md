@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.18-bl618-freertos`
-- VERSION：`beta-v0.0.18 f411ee1 2026-12-12 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.1`
-- 归档 SHA256：`c603e294d1cb91c77552946458c09f78c32a59fcd03c6bb6b4337d13b72e9efd`
+- 制品：`aipi-os-core-beta-v0.0.19-bl618-freertos`
+- VERSION：`beta-v0.0.19 abc7eb6 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.1`
+- 归档 SHA256：`0bd54b546cf8dec37666dafbb27e4ac76cfa26c02408824b0d78d2f8dff1013b`
 
 ## 导出符号（产品可调用）
 
@@ -120,6 +120,20 @@ axk_diag.c.obj:
 00000000 T axk_diag_status
 00000000 T axk_diag_tick
 
+axk_slot.c.obj:
+00000000 T axk_slot_active
+00000000 T axk_slot_boot
+00000000 T axk_slot_crc32
+00000000 T axk_slot_info
+00000000 T axk_slot_init
+00000000 T axk_slot_load
+00000000 T axk_slot_mark_good
+00000000 T axk_slot_write_abort
+00000000 T axk_slot_write_begin
+00000000 T axk_slot_write_commit
+00000000 T axk_slot_write_data
+00000000 t axk_slot_write_hdr
+
 axk_abi.c.obj:
 00000000 T axk_sys_abi_tag
 00000000 T axk_sys_version
@@ -202,6 +216,10 @@ axk_sched.c.obj:
          U memset
 
 axk_diag.c.obj:
+         U memset
+
+axk_slot.c.obj:
+         U memcpy
          U memset
 
 axk_abi.c.obj:
