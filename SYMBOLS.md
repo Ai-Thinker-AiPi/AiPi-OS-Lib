@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.26-bl618-freertos`
-- VERSION：`beta-v0.0.26 5b4320f 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2`
-- 归档 SHA256：`47c00b600da3837a7bb75c8187ceb4f576fc26b9ec902486a02014a1d2f33c3f`
+- 制品：`aipi-os-core-beta-v0.0.27-bl618-freertos`
+- VERSION：`beta-v0.0.27 616c973 2026-12-14 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2`
+- 归档 SHA256：`4c63a97ebe6b6a47773712364b2827ed55cfc98e6be6f6cc8039c04cb197e6e7`
 
 ## 导出符号（产品可调用）
 
@@ -192,6 +192,32 @@ axk_state.c.obj:
 00000000 T axk_state_status
 00000000 T axk_state_transition
 
+axk_console.c.obj:
+00000000 t axk_console_cmd_diag
+00000000 t axk_console_cmd_help
+00000000 t axk_console_cmd_link
+00000000 t axk_console_cmd_param
+00000000 t axk_console_cmd_slot
+00000000 t axk_console_cmd_state
+00000000 T axk_console_feed
+00000000 T axk_console_init
+00000000 t axk_console_no_args.isra.0
+00000000 t axk_console_not_attached.isra.0
+00000000 t axk_console_put_u32
+00000000 t axk_console_puts
+00000000 T axk_console_register
+00000000 T axk_console_status
+00000000 T axk_console_write
+00000000 r s_axk_builtins
+00000000 r s_axk_hex.0
+
+axk_logdump.c.obj:
+00000000 T axk_logdump_append
+00000000 T axk_logdump_clear
+00000000 T axk_logdump_init
+00000000 T axk_logdump_snapshot
+00000000 T axk_logdump_status
+
 axk_abi.c.obj:
 00000000 T axk_sys_abi_tag
 00000000 T axk_sys_version
@@ -310,6 +336,23 @@ axk_state.c.obj:
          U axk_persist_probe
          U axk_persist_seq_newer
          U memcpy
+         U memset
+
+axk_console.c.obj:
+         U axk_diag_status
+         U axk_link_stats_get
+         U axk_param_get
+         U axk_param_status
+         U axk_slot_active
+         U axk_slot_info
+         U axk_state_get
+         U axk_state_status
+         U memcpy
+         U memset
+         U strcmp
+         U strlen
+
+axk_logdump.c.obj:
          U memset
 
 axk_abi.c.obj:
