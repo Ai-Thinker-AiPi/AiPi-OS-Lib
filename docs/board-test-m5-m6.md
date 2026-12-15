@@ -1,6 +1,9 @@
 # M5/M6 上板测试说明：掉电保存（param/state）+ 调试控制台 / 日志转储
 
-> 适用制品：**`aipi-os-beta-v0.0.27`**（内核 `616c973`，DDCP `v1.5.2`，SDK `v2.3.40`）
+> 适用制品：**`aipi-os-beta-v0.0.27` 起**（内核 `616c973`，DDCP `v1.5.2`，SDK `v2.3.40`；
+> `v0.0.28` 的库与 `v0.0.27` 字节一致、只多文档）
+> 上板回执：**2026-12-15 产品仓按本说明在 AiPi-MagicV1 上跑完 A1–F2 共 23 条全部 PASS**
+> （产品仓 `d0a0bee`/`b480d77`；报告归档于制品库 `docs/board-test-m5-m6-report.md`）
 > 执行方：**产品仓**（烧录、串口、上板都归产品仓）｜判据来源：本仓主机用例与契约
 > 契约：[state-param-contract.md](state-param-contract.md) v1.0、[console-logdump-contract.md](console-logdump-contract.md) v1.0
 > 目的：在真实板子上确认 M5（掉电保存）与 M6（console + logdump）行为与主机判据一致。
@@ -160,6 +163,11 @@ key=2 len=4 value=10203040
 回环参考实现：`tests/test_console.c` 的 `case_link_roundtrip()`（内存线路版，板级只需把线路换成真实
 `axk_port.chan_*` / USB-CDC）。注意：**`axk_link` 的 block 回调里只做拷贝，`feed` 在回调外调**。
 
+> **link 接线实测提醒（2026-12-15）**：带元数据的传输里，**元数据块不交付 `on_block`**
+> （由 `axk_link` 内部解析并计入结算；`on_block` 只收数据块，`rx_blocks` 统计则含元数据块）。
+> 因此 console 的载荷缓冲**不能靠"元数据块到达"来清空**——按新传输首个数据块（或 `on_xfer`
+> 结算回调）切换/清空。详见 [host-link.md](host-link.md) §四"回调契约"与 §十一 第 5 条。
+
 ---
 
 ## 五、记录表（可复制填写）
@@ -190,6 +198,10 @@ key=2 len=4 value=10203040
 | F1 | link 下发 state → 响应一致、结算 OK | | ☐ |
 | F2 | link 下发 logdump → 快照响应、结算 OK | | ☐ |
 
+> **观测点建议**（本次上板验证有效）：在产品仓自己的 Flash 读/写/擦回调里加 `writes`/`erases`
+> 计数（只作测试观测、不进内核），A4（同值 set/commit）与 B3（非法迁移后 commit）的 no-op
+> 就能用"计数增量 0"直接证明，比只看 `source/seq` 更硬。
+
 失败时请附：控制台原始输出（逐字节，含 `\n`）、`axk_param_status` / `axk_state_status` 的 `source/seq/degraded`、对应区 Flash 前 24 字节头（HEX）、复现步骤；若为回环失败再加 `link stats` 两行。
 
 ---
@@ -214,5 +226,9 @@ key=2 len=4 value=10203040
 - param 值模型 A（定长槽）：单值 ≤32 B、≤16 键；超长文本不是本版能力（升级 schema 走 `axk_param_migrate_fn`）；
 - logdump 单行 ≤128 B、缓冲 1024 B（溢出挤最旧行并计数）；不持久化、不格式化日志；
 - 单生产者、任务上下文调用、内核不加锁；`write` 回调必须非阻塞；
+- **"重启"口径**：本次上板用 RTS 硬件复位（芯片从 Flash 重新启动），只证明"重启后从 Flash
+  重载"；**不等价于真实拔电**，未覆盖断电保持时间、写/擦过程中掉电、欠压——需要时按
+  `docs/pending-hardware-tests.md` 的补充项补测；
+- 本轮 slot 区只用于 console `slot` 命令（EMPTY），未做程序槽写入/切换（不在 M5/M6 判据内）；
 - 上板烧录/调试串口/物理拔插等执行与回执归产品仓；本仓只提供判据与主机用例（`test_param.c` / `test_state.c` /
   `test_persist.c` / `test_console.c` / `test_logdump.c`），上板结果若与判据不符请回传差异。

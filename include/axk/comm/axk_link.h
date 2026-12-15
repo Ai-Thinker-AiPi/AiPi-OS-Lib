@@ -167,6 +167,12 @@ typedef struct axk_link_ops {
  * @param[in] blk  块号（1..255 循环）；上层可用它检测丢块（不连续）
  * @param[in] data 载荷，仅在回调期间有效
  * @param[in] len  载荷字节数（≤ AXK_LINK_PAYLOAD_LONG）
+ * @note **只交付数据块**：带元数据的一次传输（`axk_link_begin/end`）里，元数据块由本层
+ *       内部解析与结算（**不会触发本回调**）；数据块块号从 2 开始（首块 1 是元数据块），
+ *       255 之后回到 1——回绕后的 1 号数据块照常回调。裸发送（不调 begin/end）没有元数据块，
+ *       块号 1 起的数据块全部回调。
+ *       **不要依赖"元数据块到达"来清空/切换上层缓冲**：要按传输分段，用 `on_xfer`（结算回调）
+ *       或 `on_block` 里块号是否回退/新传输首个数据块判断。
  */
 typedef void (*axk_link_block_fn)(void *ctx, uint8_t blk, const uint8_t *data, uint16_t len);
 
@@ -208,7 +214,7 @@ typedef void (*axk_link_xfer_fn)(void *ctx, uint16_t xfer_id, axk_link_xfer_reas
  */
 typedef struct axk_link_stats {
     uint32_t rx_bytes;      /**< 收到的原始字节数 */
-    uint32_t rx_blocks;     /**< 校验通过并已交付的块数 */
+    uint32_t rx_blocks;     /**< 校验通过的接收块数（**含元数据块**；on_block 只对数据块回调） */
     uint32_t rx_eot;        /**< 收到的 EOT 次数 */
     uint32_t rx_crc_err;        /**< 【事件】帧到尾但 CRC16 不匹配（位翻转/噪声） */
     uint32_t rx_blk_err;        /**< 【事件】块号反码不匹配 / 块号为 0 / 长度头非法 */
@@ -288,7 +294,7 @@ typedef struct axk_link {
  * @param[in,out] l       实例，不可为空
  * @param[in]     ops     后端契约，不可为空且 `ops->send` / `ops->recv` 必须实现
  * @param[in]     ops_ctx 后端上下文，可为空
- * @param[in]     on_block 块回调，可为空（为空则只计数不交付）
+ * @param[in]     on_block 数据块回调，可为空（为空则只计数不交付）；元数据块不回调
  * @param[in]     on_eot  EOT 回调，可为空
  * @param[in]     sink_ctx 回调上下文，可为空
  * @param[in]     cfg     配置，可为空（用默认半帧超时）
