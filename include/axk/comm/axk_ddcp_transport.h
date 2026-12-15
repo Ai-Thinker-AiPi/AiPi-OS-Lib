@@ -209,6 +209,26 @@ int32_t axk_ddcp_transport_handshake(axk_ddcp_transport_t *tp, axk_cap_reg_t *re
                                      uint32_t *count, uint32_t *dropped, uint32_t timeout_ms);
 
 /**
+ * @brief 按插件枚举并登记（V1c 契约 §A）：只把 tools/list 中该 plugin_id 的条目写进注册表
+ *
+ * @param[in,out] tp        实例，不可为空
+ * @param[out]    reg       能力注册表，不可为空；**不清空**已有条目（可对多个插件依次调用）
+ * @param[in]     plugin_id 要枚举的插件编号（0..255）
+ * @param[out]    count     本次成功登记的条数，可为空
+ * @param[out]    dropped   tools/list 丢弃条数（解析丢弃 + 登记失败；被过滤的不计），可为空
+ * @param[in]     timeout_ms 每次请求等待上限，0 表示用 AXK_DDCP_TIMEOUT_MS
+ * @return        int32_t   AXK_OK 成功；AXK_ERROR 任一步失败
+ * @note 握手步骤与 `axk_ddcp_transport_handshake()` 相同（initialize → notification → tools/list），
+ *       区别是：本入口不清空注册表、只登记 plugin_id 匹配的条目。
+ *       限制（DDCP v1.5.2）：`tools/list` 尚无 `params.plugin_id` 过滤，共总线多插件同时应答时
+ *       设备只能取第一个应答；本入口只是对收到的 `tools[]` 做过滤登记。DDCP 仓补上协议过滤后
+ *       语义不变、才真正按需询问单个插件（见 docs/v1c-contract.md）。
+ */
+int32_t axk_ddcp_transport_handshake_plugin(axk_ddcp_transport_t *tp, axk_cap_reg_t *reg,
+                                            uint8_t plugin_id, uint32_t *count, uint32_t *dropped,
+                                            uint32_t timeout_ms);
+
+/**
  * @brief 把传输层接到能力层（非 COMPUTE 能力的远程出口）
  *
  * @param[in] tp 传输层实例；传空表示解除绑定（远程能力恢复为"明确失败"）

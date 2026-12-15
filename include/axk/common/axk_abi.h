@@ -23,6 +23,10 @@
  *   共享结构体纳入组成项：axk_slot_t / axk_runfile_info_t / axk_link_t / axk_param_t /
  *   axk_state_t / axk_diag_ctx_t / axk_console_t / axk_logdump_t。它们的 sizeof 一变，
  *   核心库 tag 与消费侧本地 tag 必同步变化；`tests/test_abi.c` 钉住当前值（改了要一起更新）。
+ *
+ * 2026-12-15（V1c 契约 §A/§C，契约 v1.2）：常数 0x1A2B3C4E 改为 0x1A2B3C4F，并入
+ *   axk_ddcp_event_t / axk_ddcp_event_ring_t / axk_ddcp_event_ring_stats_t 的 sizeof
+ *   （事件 ring 容量宏 AXK_DDCP_EVENT_RING_CAP 改大同样会改 sizeof → tag 变）。
  */
 #ifndef AXK_ABI_H
 #define AXK_ABI_H
@@ -38,6 +42,7 @@
 #include "axk/execution/axk_runfile.h"
 #include "axk/kernel/axk_osal.h"
 #include "axk/comm/axk_link.h"
+#include "axk/comm/axk_ddcp_event.h"
 #include "axk/service/axk_diag.h"
 #include "axk/service/axk_param.h"
 #include "axk/service/axk_state.h"
@@ -56,7 +61,7 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C4Eu                                                     \
+    ((uint32_t)(0x1A2B3C4Fu                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \
@@ -88,6 +93,9 @@
                 ^ AXK_ABI_MIX(sizeof(axk_diag_ctx_t))                           \
                 ^ AXK_ABI_MIX(sizeof(axk_console_t))                            \
                 ^ AXK_ABI_MIX(sizeof(axk_logdump_t))                            \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_event_t))                         \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_event_ring_t))                    \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_event_ring_stats_t))              \
                 ^ AXK_ABI_MIX(AXK_QUEUE_ITEM_MAX)))
 
 /**

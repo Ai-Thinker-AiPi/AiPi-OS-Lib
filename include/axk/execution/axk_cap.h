@@ -74,6 +74,60 @@ int32_t axk_cap_reg_add(axk_cap_reg_t *reg, const axk_cap_desc_t *desc);
 const axk_cap_desc_t *axk_cap_lookup_id(const axk_cap_reg_t *reg, uint8_t plugin_id, uint8_t cap_id);
 
 /**
+ * @brief 注册表当前登记条数（枚举用；非法注册表/计数被改坏返回 0）
+ *
+ * @param[in] reg 能力注册表，可为空
+ * @return    uint32_t 条目数（0..AXK_DESC_MAX）
+ * @note V1c 契约 §A：只读、不改表；枚举顺序即登记顺序（稳定）。
+ */
+uint32_t axk_cap_reg_count(const axk_cap_reg_t *reg);
+
+/**
+ * @brief 按登记顺序取第 index 个条目（枚举用；与 valid 无关）
+ *
+ * @param[in] reg   能力注册表，可为空
+ * @param[in] index 0..count-1
+ * @return    const axk_cap_desc_t * 命中返回条目指针；为空/越界/计数非法返回空
+ * @note V1c 契约 §A。返回的指针指向表内条目，生命周期随注册表。
+ */
+const axk_cap_desc_t *axk_cap_reg_at(const axk_cap_reg_t *reg, uint32_t index);
+
+/**
+ * @brief 按插件枚举：取该 plugin_id 的第 index 个条目（枚举该插件能力用）
+ *
+ * @param[in] reg       能力注册表，可为空
+ * @param[in] plugin_id 插件编号
+ * @param[in] index     该插件的第几个（0 起，按登记顺序）
+ * @return    const axk_cap_desc_t * 命中返回条目指针；没有更多/非法返回空
+ * @note V1c 契约 §A。只读；与 valid 无关。
+ */
+const axk_cap_desc_t *axk_cap_reg_at_plugin(const axk_cap_reg_t *reg, uint8_t plugin_id, uint32_t index);
+
+/**
+ * @brief 置一条能力的在线状态（valid 位）
+ *
+ * @param[in,out] reg       能力注册表，不可为空
+ * @param[in]     plugin_id 插件编号
+ * @param[in]     cap_id    能力编号
+ * @param[in]     valid     0 = 掉线（调用将失败）、1 = 在线
+ * @return        int32_t   AXK_OK 成功；AXK_ERROR 参数为空/valid 非 0-1/未找到/计数非法
+ * @note V1c 契约 §A。内核不建任务、不判超时：由产品仓心跳节奏决定何时调本函数。
+ *       lookup 不看 valid；`axk_cap_invoke_id()` 对 valid=0 返回 AXK_ERROR。
+ */
+int32_t axk_cap_set_valid(axk_cap_reg_t *reg, uint8_t plugin_id, uint8_t cap_id, uint8_t valid);
+
+/**
+ * @brief 按插件批量置在线状态（整个插件的所有条目一起置位）
+ *
+ * @param[in,out] reg       能力注册表，不可为空
+ * @param[in]     plugin_id 插件编号
+ * @param[in]     valid     0 = 掉线、1 = 在线
+ * @return        int32_t   AXK_OK 成功；AXK_ERROR 参数为空/valid 非 0-1/计数非法/该插件没有条目
+ * @note V1c 契约 §A。只改 valid 位，不改主键/别名/上下限。
+ */
+int32_t axk_cap_set_plugin_valid(axk_cap_reg_t *reg, uint8_t plugin_id, uint8_t valid);
+
+/**
  * @brief 本地算法能力的实现函数
  *
  * @param[in]  in   入参

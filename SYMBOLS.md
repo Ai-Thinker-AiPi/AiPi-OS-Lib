@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.30-bl618-freertos`
-- VERSION：`beta-v0.0.30 d36446d 2026-12-15 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2`
-- 归档 SHA256：`27f831ce1c3ca2bf248b8f620324fbe56ae0192e92ee9491a714327920d1c701`
+- 制品：`aipi-os-core-beta-v0.0.31-bl618-freertos`
+- VERSION：`beta-v0.0.31 9bb0854 2026-12-15 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2`
+- 归档 SHA256：`e39d39b4ae16109bd3ad8c71709ac5b54d0e001d2f30d94177043553052ffd67`
 
 ## 导出符号（产品可调用）
 
@@ -43,7 +43,12 @@ axk_cap.c.obj:
 00000000 T axk_cap_invoke_id
 00000000 T axk_cap_lookup_id
 00000000 T axk_cap_reg_add
+00000000 T axk_cap_reg_at
+00000000 T axk_cap_reg_at_plugin
+00000000 T axk_cap_reg_count
+00000000 T axk_cap_set_plugin_valid
 00000000 T axk_cap_set_remote
+00000000 T axk_cap_set_valid
 00000000 b s_axk_local
 00000000 b s_axk_local_cnt
 00000000 b s_axk_remote
@@ -117,6 +122,7 @@ axk_link.c.obj:
 
 axk_ddcp_transport.c.obj:
 00000000 t axk_ddcp_cancel
+00000000 t axk_ddcp_handshake_impl
 00000000 t axk_ddcp_lock
 00000000 t axk_ddcp_run
 00000000 t axk_ddcp_start
@@ -124,6 +130,7 @@ axk_ddcp_transport.c.obj:
 00000000 T axk_ddcp_transport_error_code
 00000000 T axk_ddcp_transport_feed
 00000000 T axk_ddcp_transport_handshake
+00000000 T axk_ddcp_transport_handshake_plugin
 00000000 T axk_ddcp_transport_init
 00000000 T axk_ddcp_transport_last_reason
 00000000 T axk_ddcp_transport_reset
@@ -134,6 +141,15 @@ axk_ddcp_cap_bridge.c.obj:
 00000000 t axk_ddcp_cap_sink
 00000000 T axk_ddcp_transport_attach_cap
 00000000 b s_axk_cap_tp
+
+axk_ddcp_event.c.obj:
+00000000 T axk_ddcp_event_ring_clear
+00000000 T axk_ddcp_event_ring_drain
+00000000 T axk_ddcp_event_ring_init
+00000000 T axk_ddcp_event_ring_on_event
+00000000 T axk_ddcp_event_ring_pop
+00000000 T axk_ddcp_event_ring_push
+00000000 T axk_ddcp_event_ring_status
 
 axk_sched.c.obj:
 00000000 T axk_sched_add
@@ -302,6 +318,9 @@ axk_ddcp_transport.c.obj:
 axk_ddcp_cap_bridge.c.obj:
          U axk_cap_set_remote
          U axk_ddcp_transport_call
+
+axk_ddcp_event.c.obj:
+         U memset
 
 axk_sched.c.obj:
          U axk_vm_init
