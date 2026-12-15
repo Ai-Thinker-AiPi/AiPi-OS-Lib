@@ -1,1 +1,1 @@
-beta-v0.0.29 840fdf4 2026-12-15 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2
+beta-v0.0.30 d36446d 2026-12-15 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2

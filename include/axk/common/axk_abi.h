@@ -18,6 +18,11 @@
  *
  * 铁律：公式与组成项一旦发布不得修改；要改必须同时发核心与平台源码的新版本，
  *       并写进 CHANGELOG。
+ *
+ * 2026-12-15（M7/G3，契约 v1.1）：初始常数 0x1A2B3C4D 改为 0x1A2B3C4E，并把 M5/M6 的
+ *   共享结构体纳入组成项：axk_slot_t / axk_runfile_info_t / axk_link_t / axk_param_t /
+ *   axk_state_t / axk_diag_ctx_t / axk_console_t / axk_logdump_t。它们的 sizeof 一变，
+ *   核心库 tag 与消费侧本地 tag 必同步变化；`tests/test_abi.c` 钉住当前值（改了要一起更新）。
  */
 #ifndef AXK_ABI_H
 #define AXK_ABI_H
@@ -30,7 +35,15 @@
 #include "axk/execution/axk_cap.h"
 #include "axk/execution/axk_prog.h"
 #include "axk/execution/axk_vm.h"
+#include "axk/execution/axk_runfile.h"
 #include "axk/kernel/axk_osal.h"
+#include "axk/comm/axk_link.h"
+#include "axk/service/axk_diag.h"
+#include "axk/service/axk_param.h"
+#include "axk/service/axk_state.h"
+#include "axk/service/axk_slot.h"
+#include "axk/packages/axk_console.h"
+#include "axk/packages/axk_logdump.h"
 
 /** @brief 混合函数：把每个组成项打散后再异或 */
 #define AXK_ABI_MIX(v) ((uint32_t)((uint32_t)(v) * 2654435761u))
@@ -43,7 +56,7 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C4Du                                                     \
+    ((uint32_t)(0x1A2B3C4Eu                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \
@@ -67,6 +80,14 @@
                 ^ AXK_ABI_MIX(AXK_MAX_TASKS)                                    \
                 ^ AXK_ABI_MIX(AXK_MAX_QUEUES)                                   \
                 ^ AXK_ABI_MIX(AXK_MAX_TIMERS)                                   \
+                ^ AXK_ABI_MIX(sizeof(axk_slot_t))                               \
+                ^ AXK_ABI_MIX(sizeof(axk_runfile_info_t))                       \
+                ^ AXK_ABI_MIX(sizeof(axk_link_t))                               \
+                ^ AXK_ABI_MIX(sizeof(axk_param_t))                              \
+                ^ AXK_ABI_MIX(sizeof(axk_state_t))                              \
+                ^ AXK_ABI_MIX(sizeof(axk_diag_ctx_t))                           \
+                ^ AXK_ABI_MIX(sizeof(axk_console_t))                            \
+                ^ AXK_ABI_MIX(sizeof(axk_logdump_t))                            \
                 ^ AXK_ABI_MIX(AXK_QUEUE_ITEM_MAX)))
 
 /**
