@@ -28,9 +28,13 @@
  *   axk_ddcp_event_t / axk_ddcp_event_ring_t / axk_ddcp_event_ring_stats_t 的 sizeof
  *   （事件 ring 容量宏 AXK_DDCP_EVENT_RING_CAP 改大同样会改 sizeof → tag 变）。
  *
- * 2026-12-16（V1d · DDCP v1.7 集成，契约 v1.4）：常数 0x1A2B3C50 改为 0x1A2B3C51。
- *   DDCP v1.7 的 `axk_ddcp_tool_t` 再加 working_current：94 → 98 B（tools[8] +32 B → transport
+ * 2026-12-16（V1d · DDCP v1.6.1 集成，契约 v1.4）：常数 0x1A2B3C50 改为 0x1A2B3C51。
+ *   DDCP v1.6.1（原误记 v1.7.0）的 `axk_ddcp_tool_t` 再加 working_current：94 → 98 B（tools[8] +32 B → transport
  *   host 1664 B）；须重新编译。`tests/test_abi.c` 钉住新值 0xD2E4279D（host）。
+ *
+ * 2026-12-16（V1d · DDCP v1.6.2 集成，契约 v1.5）：常数 0x1A2B3C51 改为 0x1A2B3C52。
+ *   v1.6.2 的 `axk_ddcp_tool_t` 追加 working_current_nc（填尾部填充字节，sizeof 仍 98 → 公式不变）。
+ *   旧头编译的消费侧会把 NC 误读成 0 mA，属共享结构布局/语义变更，必须重编；host 钉住新值。
  *
  * 2026-12-16（V1d · DDCP v1.6 集成，契约 v1.3）：常数 0x1A2B3C4F 改为 0x1A2B3C50，并纳入
  *   sizeof(axk_ddcp_tool_t) / sizeof(axk_ddcp_msg_t)。
@@ -74,7 +78,7 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C51u                                                     \
+    ((uint32_t)(0x1A2B3C52u                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \

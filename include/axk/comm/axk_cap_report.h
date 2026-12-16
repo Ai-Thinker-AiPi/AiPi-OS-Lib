@@ -30,7 +30,9 @@
  *   {"plugin_id":P,"cap_id":C,"name":"...","kind":"actuator","unit":"%","min":0,"max":100,
  *    "working_current":20,"desc":"...","valid":1}, ...],"count":N}`
  * 未知字段省略：kind 未知不发 `kind`；unit/min/max/working_current/desc 未知不发（元数据只来自 DDCP tools/list；
- * v1.7 起 `working_current` 为该能力正常工作时的标称电流，单位 mA、0..65535，与能力数值的 unit/min/max 独立）；
+ * v1.6.1 起 `working_current` 为该能力正常工作时的标称电流，单位 mA、0..65535，与能力数值的 unit/min/max 独立；
+ * v1.6.2 起该字段可为整数（mA）或字符串 `"NC"` = 不检测状态（与「未知=省略」「0 mA」区分）；
+ * 数值与 `"NC"` 都来自 DDCP tools/list 的声明值，本模块不测量、不判阈值）；
  * 本地注册、无 DDCP 元数据的条目只有 id/name/kind（若已知）/valid）。
  *
  * @param[in]  tp      传输层实例，可为空（为空则 plugin 名字/版本写 null，元数据全缺）
