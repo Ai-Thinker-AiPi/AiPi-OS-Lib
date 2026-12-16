@@ -118,7 +118,14 @@ typedef struct axk_ddcp_transport {
     uint32_t           tool_drop;               /**< 最近一次 tools/list 丢弃的条数（坏条目 + 溢出） */
     uint32_t           tool_bad;                /**< 其中：名称非法/缺字段（插件侧问题） */
     uint32_t           tool_ovf;                /**< 其中：合法但装不下（设备侧容量） */
-    axk_ddcp_tool_t    tools[AXK_DDCP_TOOLS_MAX]; /**< 最近一次 tools/list 的工具表 */
+    uint32_t           tool_meta_bad;           /**< 最近一次 tools/list 被忽略的非法元数据字段次数（不丢工具） */
+    axk_ddcp_tools_page_t tools_page;            /**< v1.6：最近一页的解析摘要（含 nextCursor / meta_invalid） */
+    uint8_t            tools_page_err;          /**< 1 = 最近一页解析失败（分页畸形/容量用尽；见到就停，不可重试） */
+    char               server_name[AXK_DDCP_SERVER_INFO_MAX + 1U];    /**< initialize serverInfo.name（has_server_name=1 时有效） */
+    char               server_version[AXK_DDCP_SERVER_INFO_MAX + 1U]; /**< initialize serverInfo.version（has_server_version=1 时有效） */
+    uint8_t            has_server_name;         /**< 1 = serverInfo.name 已收到且合法 */
+    uint8_t            has_server_version;      /**< 1 = serverInfo.version 已收到且合法 */
+    axk_ddcp_tool_t    tools[AXK_DDCP_TOOLS_MAX]; /**< 最近一次 tools/list 的工具表（v1.6 起含元数据；最多 8 条） */
 } axk_ddcp_transport_t;
 
 /**
@@ -237,5 +244,26 @@ int32_t axk_ddcp_transport_handshake_plugin(axk_ddcp_transport_t *tp, axk_cap_re
  *        产品侧在 `axk_ddcp_transport_init()` 之后调用一次即可。
  */
 int32_t axk_ddcp_transport_attach_cap(axk_ddcp_transport_t *tp);
+
+/**
+ * @brief 取最近一次 initialize 解析到的 serverInfo（插件名 / 版本）
+ *
+ * @param[in]  tp      实例，不可为空
+ * @param[out] name    插件名指针；未收到/未知时写 NULL；可为空
+ * @param[out] version 插件版本指针；未收到/未知时写 NULL；可为空
+ * @return     int32_t AXK_OK 成功；AXK_ERROR tp 为空
+ * @note v1.6 起从 initialize 的 result.serverInfo.name/version 取（各 ≤24 B，NUL 结尾）；指向实例内
+ *       固定缓冲，下次握手/重建前有效。has_*=0 或字段非法时返回 NULL（＝未知，不要用别名/默认值顶替）。
+ */
+int32_t axk_ddcp_transport_server_info(const axk_ddcp_transport_t *tp, const char **name,
+                                       const char **version);
+
+/**
+ * @brief 最近一次 tools/list 被忽略的非法元数据字段次数（v1.6）
+ *
+ * @param[in] tp 实例，可为空
+ * @return    uint32_t 计数（未知/空返回 0）；只读，不丢工具（非法字段只是置未知）
+ */
+uint32_t axk_ddcp_transport_tool_meta_bad(const axk_ddcp_transport_t *tp);
 
 #endif /* AXK_DDCP_TRANSPORT_H */

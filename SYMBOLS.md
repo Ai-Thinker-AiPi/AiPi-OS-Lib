@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.31-bl618-freertos`
-- VERSION：`beta-v0.0.31 9bb0854 2026-12-15 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.5.2`
-- 归档 SHA256：`e39d39b4ae16109bd3ad8c71709ac5b54d0e001d2f30d94177043553052ffd67`
+- 制品：`aipi-os-core-beta-v0.0.32-bl618-freertos`
+- VERSION：`beta-v0.0.32 fbd5ef4 2026-12-16 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.40 ddcp=v1.6.0`
+- 归档 SHA256：`1e734b1dc6aa0c47d8f141a2bcfc30a899412fffe66934f6b543276327388278`
 
 ## 导出符号（产品可调用）
 
@@ -70,6 +70,9 @@ axk_ddcp.c.obj:
 00000000 T axk_ddcp_build_request
 00000000 T axk_ddcp_build_result_value
 00000000 T axk_ddcp_build_tools
+00000000 T axk_ddcp_build_tools_list_request
+00000000 T axk_ddcp_build_tools_page
+00000000 t axk_ddcp_cursor_ok
 00000000 T axk_ddcp_error_is_app
 00000000 T axk_ddcp_framer_feed
 00000000 T axk_ddcp_framer_idle
@@ -78,12 +81,15 @@ axk_ddcp.c.obj:
 00000000 t axk_ddcp_json_int
 00000000 t axk_ddcp_json_skip
 00000000 t axk_ddcp_json_string
+00000000 t axk_ddcp_meta_text_ok
 00000000 T axk_ddcp_parse
 00000000 T axk_ddcp_parse_diag
 00000000 t axk_ddcp_parse_impl.constprop.0
 00000000 t axk_ddcp_parse_object
 00000000 T axk_ddcp_parse_tools
+00000000 t axk_ddcp_parse_tools_common
 00000000 T axk_ddcp_parse_tools_ex
+00000000 T axk_ddcp_parse_tools_page
 00000000 t axk_ddcp_put
 00000000 t axk_ddcp_put_head.constprop.0
 00000000 t axk_ddcp_put_int
@@ -92,7 +98,14 @@ axk_ddcp.c.obj:
 00000000 t axk_ddcp_read_value
 00000000 t axk_ddcp_skip_ws
 00000000 T axk_ddcp_tool_id
+00000000 T axk_ddcp_tool_kind_name
+00000000 r axk_ddcp_tool_kind_names
 00000000 T axk_ddcp_tool_parse
+00000000 T axk_ddcp_tools_iter_advance
+00000000 T axk_ddcp_tools_iter_cursor
+00000000 T axk_ddcp_tools_iter_init
+00000000 T axk_ddcp_utf8_clip
+00000000 r hex.0
 
 axk_link.c.obj:
 00000000 T axk_link_begin
@@ -134,6 +147,8 @@ axk_ddcp_transport.c.obj:
 00000000 T axk_ddcp_transport_init
 00000000 T axk_ddcp_transport_last_reason
 00000000 T axk_ddcp_transport_reset
+00000000 T axk_ddcp_transport_server_info
+00000000 T axk_ddcp_transport_tool_meta_bad
 00000000 t axk_ddcp_tx_all
 00000000 r nl.0
 
@@ -150,6 +165,14 @@ axk_ddcp_event.c.obj:
 00000000 T axk_ddcp_event_ring_pop
 00000000 T axk_ddcp_event_ring_push
 00000000 T axk_ddcp_event_ring_status
+
+axk_cap_report.c.obj:
+00000000 T axk_ddcp_cap_report_json
+00000000 t axk_rep_ch
+00000000 t axk_rep_raw
+00000000 t axk_rep_str
+00000000 t axk_rep_u32
+00000000 r hex.0
 
 axk_sched.c.obj:
 00000000 T axk_sched_add
@@ -292,6 +315,7 @@ axk_ddcp.c.obj:
          U memcmp
          U memcpy
          U memset
+         U strcmp
          U strlen
 
 axk_link.c.obj:
@@ -305,11 +329,14 @@ axk_ddcp_transport.c.obj:
          U axk_ddcp_build_call
          U axk_ddcp_build_initialize
          U axk_ddcp_build_notification
-         U axk_ddcp_build_request
+         U axk_ddcp_build_tools_list_request
          U axk_ddcp_framer_feed
          U axk_ddcp_framer_reset
          U axk_ddcp_parse
-         U axk_ddcp_parse_tools_ex
+         U axk_ddcp_parse_tools_page
+         U axk_ddcp_tools_iter_advance
+         U axk_ddcp_tools_iter_cursor
+         U axk_ddcp_tools_iter_init
          U g_axk_osal
          U memcpy
          U memset
@@ -321,6 +348,11 @@ axk_ddcp_cap_bridge.c.obj:
 
 axk_ddcp_event.c.obj:
          U memset
+
+axk_cap_report.c.obj:
+         U axk_cap_reg_at
+         U axk_cap_reg_count
+         U axk_ddcp_tool_kind_name
 
 axk_sched.c.obj:
          U axk_vm_init

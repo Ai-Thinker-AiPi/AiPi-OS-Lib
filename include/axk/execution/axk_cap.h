@@ -22,7 +22,8 @@ typedef enum axk_cap_kind {
     AXK_CAP_ACTUATOR    = 1,    /**< 执行类，接收命令 */
     AXK_CAP_INTERACTION = 2,    /**< 交互类：语音、灯语 */
     AXK_CAP_CONTROL     = 3,    /**< 控制类：电机、舵机 */
-    AXK_CAP_COMPUTE     = 4     /**< 算法类：本地函数，不经 DDCP */
+    AXK_CAP_COMPUTE     = 4,    /**< 算法类：本地函数，不经 DDCP */
+    AXK_CAP_KIND_UNKNOWN = 0xFF /**< v1.6：DDCP 元数据未声明 kind（不得当作 actuator 猜） */
 } axk_cap_kind_t;
 
 /**

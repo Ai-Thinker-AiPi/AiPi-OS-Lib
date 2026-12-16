@@ -27,6 +27,14 @@
  * 2026-12-15（V1c 契约 §A/§C，契约 v1.2）：常数 0x1A2B3C4E 改为 0x1A2B3C4F，并入
  *   axk_ddcp_event_t / axk_ddcp_event_ring_t / axk_ddcp_event_ring_stats_t 的 sizeof
  *   （事件 ring 容量宏 AXK_DDCP_EVENT_RING_CAP 改大同样会改 sizeof → tag 变）。
+ *
+ * 2026-12-16（V1d · DDCP v1.6 集成，契约 v1.3）：常数 0x1A2B3C4F 改为 0x1A2B3C50，并纳入
+ *   sizeof(axk_ddcp_tool_t) / sizeof(axk_ddcp_msg_t)。
+ *   DDCP v1.6 把 msg 100→164、tool 26→94（transport 的 tools[8] 跟着 +544 B），并有新字段；
+ *   消费侧必须同时升 DDCP 头（v1.6.0）并重编，否则 tag 不等。`tests/test_abi.c` 钉住新值。
+ *   注意**没有**把 sizeof(axk_ddcp_transport_t) 纳入公式：它含 OSAL 互斥/信号量对象，其对齐随
+ *   端口不同（host Linux 1632 / host FreeRTOS E1 1808）→ 纳入会让同一钉住值在跨宿主测试失败；
+ *   transport 尺寸变化由头文件版本一起编译发现（含 DDCP v1.6 头）。
  */
 #ifndef AXK_ABI_H
 #define AXK_ABI_H
@@ -43,6 +51,7 @@
 #include "axk/kernel/axk_osal.h"
 #include "axk/comm/axk_link.h"
 #include "axk/comm/axk_ddcp_event.h"
+#include "axk/comm/axk_ddcp_transport.h"
 #include "axk/service/axk_diag.h"
 #include "axk/service/axk_param.h"
 #include "axk/service/axk_state.h"
@@ -61,7 +70,7 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C4Fu                                                     \
+    ((uint32_t)(0x1A2B3C50u                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \
@@ -96,6 +105,8 @@
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_event_t))                         \
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_event_ring_t))                    \
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_event_ring_stats_t))              \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_tool_t))                          \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_msg_t))                           \
                 ^ AXK_ABI_MIX(AXK_QUEUE_ITEM_MAX)))
 
 /**
