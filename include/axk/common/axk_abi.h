@@ -36,6 +36,11 @@
  *   v1.6.2 的 `axk_ddcp_tool_t` 追加 working_current_nc（填尾部填充字节，sizeof 仍 98 → 公式不变）。
  *   旧头编译的消费侧会把 NC 误读成 0 mA，属共享结构布局/语义变更，必须重编；host 钉住新值。
  *
+ * 2026-12-17（V1d · DDCP v1.6.3 集成，契约 v1.6）：常数 0x1A2B3C52 改为 0x1A2B3C53，
+ *   并纳入 v1.6.3 新增的 manifest/get 共享结构体 sizeof：axk_ddcp_manifest_field_t(144) /
+ *   axk_ddcp_manifest_t(1200) / axk_ddcp_manifest_page_t(72) / axk_ddcp_manifest_iter_t(12)。
+ *   原有 axk_ddcp_tool_t(98)/axk_ddcp_msg_t(164) 尺寸未变；旧头没有 manifest API，消费侧必须重编。
+ *
  * 2026-12-16（V1d · DDCP v1.6 集成，契约 v1.3）：常数 0x1A2B3C4F 改为 0x1A2B3C50，并纳入
  *   sizeof(axk_ddcp_tool_t) / sizeof(axk_ddcp_msg_t)。
  *   DDCP v1.6 把 msg 100→164、tool 26→94（transport 的 tools[8] 跟着 +544 B），并有新字段；
@@ -78,7 +83,7 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C52u                                                     \
+    ((uint32_t)(0x1A2B3C53u                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \
@@ -115,6 +120,10 @@
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_event_ring_stats_t))              \
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_tool_t))                          \
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_msg_t))                           \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_manifest_field_t))                \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_manifest_t))                      \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_manifest_page_t))                 \
+                ^ AXK_ABI_MIX(sizeof(axk_ddcp_manifest_iter_t))                 \
                 ^ AXK_ABI_MIX(AXK_QUEUE_ITEM_MAX)))
 
 /**

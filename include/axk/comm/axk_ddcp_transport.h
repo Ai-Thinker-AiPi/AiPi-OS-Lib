@@ -126,6 +126,9 @@ typedef struct axk_ddcp_transport {
     uint8_t            has_server_name;         /**< 1 = serverInfo.name 已收到且合法 */
     uint8_t            has_server_version;      /**< 1 = serverInfo.version 已收到且合法 */
     axk_ddcp_tool_t    tools[AXK_DDCP_TOOLS_MAX]; /**< 最近一次 tools/list 的工具表（v1.6 起含元数据；最多 8 条） */
+    char               manifest_reply[AXK_DDCP_LINE_MAX + 1U]; /**< v1.6.3：manifest/get 成功 result 原文副本 */
+    uint32_t           manifest_reply_len;      /**< manifest_reply 字节数 */
+    uint8_t            manifest_reply_ok;       /**< 1 = 有尚未被 manifest_get 取走的一页原文 */
 } axk_ddcp_transport_t;
 
 /**
@@ -265,5 +268,25 @@ int32_t axk_ddcp_transport_server_info(const axk_ddcp_transport_t *tp, const cha
  * @return    uint32_t 计数（未知/空返回 0）；只读，不丢工具（非法字段只是置未知）
  */
 uint32_t axk_ddcp_transport_tool_meta_bad(const axk_ddcp_transport_t *tp);
+
+/**
+ * @brief 拉取插件级展示 manifest（DDCP v1.6.3 的可选方法 manifest/get）
+ *
+ * @param[in,out] tp         传输层实例（已完成握手），不可为空
+ * @param[out]    out        结果缓冲，不可为空；返回前会先清零
+ * @param[in]     timeout_ms 每页等待上限（0 表示 AXK_DDCP_TIMEOUT_MS）
+ * @return        int32_t    AXK_OK = 收齐至少 1 个合法字段的完整 manifest；
+ *                           AXK_ERROR = 参数非法/未初始化/忙碌、旧插件无 manifest（-32601）、
+ *                           超时/丢行/页面解析失败/游标非法或重复/字段溢出/没有任何合法字段
+ * @note  v1.6.3 新增；是**可选**展示元数据，需在握手完成后单独调用（不在 handshake 内自动发）。
+ *        内部按 header 页 + fields 页顺序走 `axk_ddcp_manifest_iter_*`（最多 9 页），逐页成功后
+ *        才累积到 out；任一页失败/重复游标/超页则整体返回 AXK_ERROR 并清零 out（调用方按
+ *        “没有 manifest → generic”兜底，不影响已有工具枚举/调用/会话）。
+ *        错误原因仍可用 `axk_ddcp_transport_last_reason()` / `axk_ddcp_transport_error_code()` 读；
+ *        旧插件或未配置 manifest 的插件通常返回 PEER_ERROR + error_code=-32601。
+ *        字段内坏条目按 DDCP 规范丢弃（其余保留）；`out->field_cnt==0` 不算成功。
+ */
+int32_t axk_ddcp_transport_manifest_get(axk_ddcp_transport_t *tp, axk_ddcp_manifest_t *out,
+                                        uint32_t timeout_ms);
 
 #endif /* AXK_DDCP_TRANSPORT_H */
