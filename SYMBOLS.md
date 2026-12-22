@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.39-bl618-freertos`
-- VERSION：`beta-v0.0.39 04a1a61 2026-12-22 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.6.3`
-- 归档 SHA256：`c230db5f8ea4cc32f4c48adedd5ccad2940feccd6635be8d41853a6def4e3647`
+- 制品：`aipi-os-core-beta-v0.0.40-bl618-freertos`
+- VERSION：`beta-v0.0.40 13e05f2 2026-12-22 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.6.3`
+- 归档 SHA256：`59a7797abcbc20e7eaf566a2ceedfbd9db256a248ab130923606dd6b8e6d020e`
 
 ## 导出符号（产品可调用）
 
@@ -185,11 +185,15 @@ axk_ddcp_event.c.obj:
 
 axk_cap_report.c.obj:
 00000000 T axk_ddcp_cap_report_json
+00000000 T axk_ddcp_cap_report_json_with_display
+00000000 T axk_ddcp_display_json
 00000000 t axk_rep_ch
+00000000 t axk_rep_i32
 00000000 t axk_rep_raw
 00000000 t axk_rep_str
 00000000 t axk_rep_u32
-00000000 r hex.0
+00000000 r hex.1
+00000000 r prefix.0
 
 axk_host_ctrl.c.obj:
 00000000 r CSWTCH.90

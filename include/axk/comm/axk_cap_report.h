@@ -49,4 +49,38 @@
 int32_t axk_ddcp_cap_report_json(const axk_ddcp_transport_t *tp, const axk_cap_reg_t *reg,
                                  char *out, uint32_t cap, uint32_t *out_len);
 
+/**
+ * @brief 把静态 DDCP manifest 投影为固定 UI 模板所需的精简 display 对象
+ *
+ * @param[in]  manifest 已解析的 manifest（field_cnt 必须 1..AXK_DDCP_MANIFEST_FIELDS_MAX）
+ * @param[out] out      输出缓冲；NULL 表示只计算长度
+ * @param[in]  cap      容量（含结尾 NUL；out==NULL 时忽略）
+ * @param[out] out_len  成功/容量不足时所需字节数（不含 NUL）
+ * @return     int32_t  AXK_OK 成功；AXK_ERROR 参数非法/manifest 无效/容量不足
+ *
+ * 形状：`{"ver":1,"title":"...","fields":[{"key":"...","label":"...","cap":1,"arg":0,
+ * "unit":"°C","scale":"0.01","precision":1,"options":[],"summary":true}, ...]}`。
+ * 缺省已解析：has_summary=0→true、空 scale→"1"、has_precision=0 时省略 precision；
+ * 最多 8 字段，输出按 UTF-8/JSON 转义。只含静态展示字段，不含动态值。
+ */
+int32_t axk_ddcp_display_json(const axk_ddcp_manifest_t *manifest, char *out, uint32_t cap,
+                              uint32_t *out_len);
+
+/**
+ * @brief 生成带可选 display 的插件发现报告（推荐给 host-control capability.report 用）
+ *
+ * @param[in]  tp       传输层实例，可为空
+ * @param[in]  reg      能力注册表，不可为空
+ * @param[in]  manifest 已解析 manifest；NULL 或无效时省略 display、行为同 axk_ddcp_cap_report_json
+ * @param[out] out      输出缓冲；NULL 表示只计算长度
+ * @param[in]  cap      容量（含结尾 NUL）
+ * @param[out] out_len  所需/实际字节数（不含 NUL）
+ * @return     int32_t  AXK_OK 成功；AXK_ERROR 参数非法或容量不足
+ * @note 在既有 `axk.cap.report` 顶层追加 `"display":{...}`，不新增 op/事件；产品侧把同一
+ *       `axk_ddcp_manifest_t` 一起投影即可，避免主机单独拉 manifest。
+ */
+int32_t axk_ddcp_cap_report_json_with_display(const axk_ddcp_transport_t *tp, const axk_cap_reg_t *reg,
+                                              const axk_ddcp_manifest_t *manifest,
+                                              char *out, uint32_t cap, uint32_t *out_len);
+
 #endif /* AXK_CAP_REPORT_H */
