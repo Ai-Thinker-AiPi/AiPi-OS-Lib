@@ -111,7 +111,8 @@ typedef struct axk_host_ctrl {
     uint32_t                 report_off;        /**< 当前分片起点 */
     uint32_t                 report_len;        /**< 当前报告总字节数 */
     char                     report_source[AXK_HOST_CTRL_SOURCE_MAX]; /**< 当前 source 副本 */
-    char                     report_buf[AXK_HOST_CTRL_REPORT_MAX];    /**< 报告 JSON 暂存 */
+    char                    *report_buf;        /**< 报告 JSON 暂存（调用方提供，应放 PSRAM/静态区） */
+    uint32_t                 report_buf_cap;    /**< report_buf 容量（至少 AXK_HOST_CTRL_REPORT_MAX） */
 } axk_host_ctrl_t;
 
 /**
@@ -206,6 +207,17 @@ void axk_host_ctrl_set_cap_invoke(axk_host_ctrl_t *ctx, axk_host_ctrl_cap_invoke
  * @return        void
  */
 void axk_host_ctrl_set_cap_report(axk_host_ctrl_t *ctx, axk_host_ctrl_report_fn fn, void *user);
+
+/**
+ * @brief 由调用方提供 capability.report 的 JSON 暂存区（优先放 PSRAM，避免占内部 RAM）
+ *
+ * @param[in,out] ctx 上下文，不可为空
+ * @param[in]     buf 暂存区；开启 report 时必须非空且容量 ≥ AXK_HOST_CTRL_REPORT_MAX
+ * @param[in]     cap 字节容量
+ * @return        int32_t AXK_OK 成功；AXK_ERROR 参数非法
+ * @note  host_ctrl 不持有/不分配该内存；产品可用 .psram_noinit / psram heap 等平台方式分配。
+ */
+int32_t axk_host_ctrl_set_report_buffer(axk_host_ctrl_t *ctx, char *buf, uint32_t cap);
 
 /**
  * @brief 启动一次 capability.report 枚举（连接建立后自动调用，或由请求 op 触发）
