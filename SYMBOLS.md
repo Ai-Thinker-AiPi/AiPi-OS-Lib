@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.36-bl618-freertos`
-- VERSION：`beta-v0.0.36 5ff8d69 2026-12-20 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.6.3`
-- 归档 SHA256：`7d4ed5bfb907771170349999ff6ef6aae64e948ec84fc601d7fee460c5233da5`
+- 制品：`aipi-os-core-beta-v0.0.37-bl618-freertos`
+- VERSION：`beta-v0.0.37 720e49a 2026-12-22 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.6.3`
+- 归档 SHA256：`e446ec0726fad850922782963af3dfa3b4170b378face3a319ad2a23a6cb64b7`
 
 ## 导出符号（产品可调用）
 
@@ -191,6 +191,29 @@ axk_cap_report.c.obj:
 00000000 t axk_rep_u32
 00000000 r hex.0
 
+axk_host_ctrl.c.obj:
+00000000 r CSWTCH.62
+00000000 r CSWTCH.64
+00000000 t axk_hc_append
+00000000 t axk_hc_dispatch
+00000000 t axk_hc_event_result_error
+00000000 t axk_hc_get_uint.constprop.0
+00000000 t axk_hc_put_i64
+00000000 t axk_hc_put_u64
+00000000 t axk_hc_reply_error
+00000000 t axk_hc_reply_ok
+00000000 t axk_hc_scan_string
+00000000 t axk_hc_scan_u64
+00000000 t axk_hc_skip_value
+00000000 t axk_hc_skip_ws
+00000000 T axk_host_ctrl_clear_reboot_requested
+00000000 T axk_host_ctrl_handle_json
+00000000 T axk_host_ctrl_handle_run
+00000000 T axk_host_ctrl_init
+00000000 T axk_host_ctrl_period_ms
+00000000 T axk_host_ctrl_reboot_requested
+00000000 T axk_host_ctrl_set_runtime
+
 axk_sched.c.obj:
 00000000 T axk_sched_add
 00000000 T axk_sched_init
@@ -375,6 +398,22 @@ axk_cap_report.c.obj:
          U axk_cap_reg_at
          U axk_cap_reg_count
          U axk_ddcp_tool_kind_name
+
+axk_host_ctrl.c.obj:
+         U __udivdi3
+         U __umoddi3
+         U axk_runfile_decode_ex
+         U axk_slot_crc32
+         U axk_slot_info
+         U axk_slot_write_abort
+         U axk_slot_write_begin
+         U axk_slot_write_commit
+         U axk_slot_write_data
+         U memcmp
+         U memcpy
+         U memset
+         U strcmp
+         U strlen
 
 axk_sched.c.obj:
          U axk_vm_init

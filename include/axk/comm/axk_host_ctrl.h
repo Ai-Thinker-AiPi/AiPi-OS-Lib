@@ -1,0 +1,139 @@
+/**
+ * @file    axk_host_ctrl.h
+ * @brief   W2 host-control 设备侧状态机：program.prepare/result/activate/info
+ * @author  Ai-Thinker AiPi 团队
+ * @date    2026-12-22
+ *
+ * 只做 JSON 协议解码/参数校验/槽状态转换，不碰 USB、串口或任务：
+ * 产品 link 层把完整的一帧 0x02 JSON 或 0x01 `.run` 交进来，拿回要发的响应/事件。
+ * `program.result` 是独立事件；`program.activate` 的 ack 只表示已确认待复位，
+ * `device.reboot` 置位 `reboot_requested`，由产品在发送响应后执行复位。
+ */
+#ifndef AXK_HOST_CTRL_H
+#define AXK_HOST_CTRL_H
+
+#include <stdint.h>
+
+#include "axk/common/axk_config.h"
+#include "axk/execution/axk_prog.h"
+#include "axk/service/axk_slot.h"
+
+/** @brief 控制 JSON 单条最大字节数（与 W0/W2 草案一致） */
+#define AXK_HOST_CTRL_JSON_MAX      4096U
+
+/** @brief host-control 协议版本 */
+#define AXK_HOST_CTRL_PROTO_VER     1U
+
+/**
+ * @brief run.status 的运行态（由产品运行态层调用 axk_host_ctrl_set_runtime 更新）
+ */
+typedef enum axk_host_ctrl_run_state {
+    AXK_HOST_CTRL_RUN_UNKNOWN  = 0, /**< 未上报 */
+    AXK_HOST_CTRL_RUN_IDLE     = 1, /**< 空闲 */
+    AXK_HOST_CTRL_RUN_STARTING = 2, /**< 正在启动/加载 */
+    AXK_HOST_CTRL_RUN_RUNNING  = 3, /**< 运行中 */
+    AXK_HOST_CTRL_RUN_STOPPED  = 4, /**< 已停止 */
+    AXK_HOST_CTRL_RUN_FAULT    = 5  /**< 故障 */
+} axk_host_ctrl_run_state_t;
+
+/**
+ * @brief run.status 的运行态快照（RAM，非持久化）
+ */
+typedef struct axk_host_ctrl_runtime {
+    uint8_t  state;      /**< axk_host_ctrl_run_state_t */
+    uint32_t runs;       /**< 本次启动的调度次数（产品统计） */
+    uint32_t faults;     /**< 本次启动的故障次数（产品统计） */
+    int32_t  last_diag;  /**< 最近诊断码（产品统计） */
+    uint32_t uptime_ms;  /**< 本次启动的 uptime（产品运行态） */
+} axk_host_ctrl_runtime_t;
+
+/**
+ * @brief host-control 上下文（调用方静态分配；内部含 axk_prog_t 解码暂存，勿放窄栈）
+ */
+typedef struct axk_host_ctrl {
+    axk_slot_t              *slot;              /**< 已 axk_slot_init 的槽实例 */
+    uint8_t                  prepared;          /**< 1 = 已有 program.prepare 事务 */
+    uint8_t                  reboot_requested;  /**< 1 = 发送响应后请复位 */
+    uint16_t                 transfer_id;       /**< 当前事务的 axk_link xfer_id */
+    uint32_t                 file_len;          /**< 当前事务长度 */
+    uint32_t                 file_crc32;        /**< 当前事务整文件 CRC32 */
+    uint32_t                 period_ms;         /**< 最近 prepare 的周期（待产品持久化） */
+    uint8_t                  runfile_version;   /**< 当前事务 runfile 版本（须为 2） */
+    axk_host_ctrl_runtime_t  runtime;           /**< 产品运行态快照 */
+    axk_prog_t               prog_scratch;      /**< decode 暂存，避免在栈上放大结构 */
+} axk_host_ctrl_t;
+
+/**
+ * @brief 初始化 host-control 上下文
+ *
+ * @param[out] ctx   上下文，不可为空
+ * @param[in]  slot  已经 axk_slot_init 的槽实例，不可为空且 initialized=1
+ * @return     int32_t AXK_OK 成功；AXK_ERROR 参数非法
+ */
+int32_t axk_host_ctrl_init(axk_host_ctrl_t *ctx, axk_slot_t *slot);
+
+/**
+ * @brief 处理一条完整的 0x02 JSON 控制请求，生成响应 JSON
+ *
+ * @param[in,out] ctx      上下文，不可为空
+ * @param[in]     json     UTF-8 JSON 正文（不含 0x02 tag/NUL），不可为空
+ * @param[in]     len      JSON 字节数，1..AXK_HOST_CTRL_JSON_MAX
+ * @param[out]    out      响应缓冲，不可为空
+ * @param[in]     out_cap  out 容量（含结尾 NUL）
+ * @param[out]    out_len  响应字节数（不含 NUL），不可为空
+ * @return        int32_t AXK_OK 已生成响应；AXK_ERROR 参数非法或 out 不足
+ * @note  除参数错误外，协议错误也以 ok:false 响应返回；返回值只表示是否成功生成响应。
+ */
+int32_t axk_host_ctrl_handle_json(axk_host_ctrl_t *ctx, const char *json, uint32_t len,
+                                  char *out, uint32_t out_cap, uint32_t *out_len);
+
+/**
+ * @brief 处理一次完整到达的 `.run` 正文（0x01 tag 已由产品剥离）
+ *
+ * @param[in,out] ctx         上下文，不可为空
+ * @param[in]     transfer_id 本次 axk_link 的 xfer_id
+ * @param[in]     data        程序字节，不可为空
+ * @param[in]     len         字节数（1..AXK_RUNFILE_MAX）
+ * @param[out]    out         `program.result` 事件 JSON 缓冲，不可为空
+ * @param[in]     out_cap     out 容量（含结尾 NUL）
+ * @param[out]    out_len     事件字节数（不含 NUL），不可为空
+ * @return        int32_t AXK_OK 已生成事件；AXK_ERROR 参数非法或 out 不足
+ * @note  先校验整文件 CRC32，再 axk_runfile_decode_ex，最后写非活动槽并 commit。
+ */
+int32_t axk_host_ctrl_handle_run(axk_host_ctrl_t *ctx, uint16_t transfer_id, const uint8_t *data,
+                                 uint32_t len, char *out, uint32_t out_cap, uint32_t *out_len);
+
+/**
+ * @brief 更新 run.status 的运行态快照
+ *
+ * @param[in,out] ctx 上下文，不可为空
+ * @param[in]     rt  运行态快照，不可为空
+ * @return        void
+ */
+void axk_host_ctrl_set_runtime(axk_host_ctrl_t *ctx, const axk_host_ctrl_runtime_t *rt);
+
+/**
+ * @brief 查询是否已收到 device.reboot 请求
+ *
+ * @param[in] ctx 上下文，不可为空
+ * @return    非0 表示已请求复位；0 表示未请求
+ */
+uint8_t axk_host_ctrl_reboot_requested(const axk_host_ctrl_t *ctx);
+
+/**
+ * @brief 清除 device.reboot 请求标志（产品执行复位前调用）
+ *
+ * @param[in,out] ctx 上下文，不可为空
+ * @return        void
+ */
+void axk_host_ctrl_clear_reboot_requested(axk_host_ctrl_t *ctx);
+
+/**
+ * @brief 读取最近一次 program.prepare 的 period_ms
+ *
+ * @param[in] ctx 上下文，不可为空
+ * @return    最近一次 prepare 的周期（0 表示尚未 prepare）
+ */
+uint32_t axk_host_ctrl_period_ms(const axk_host_ctrl_t *ctx);
+
+#endif /* AXK_HOST_CTRL_H */
