@@ -1,6 +1,6 @@
 # V1c 契约 v1.0（多插件枚举/在线 + 事件 ring + link 多实例）
 
-> 状态：**v1.0 冻结（2026-12-15）**。范围据 [v1c-scope.md](v1c-scope.md) 的推荐案拍板：
+> 状态：**v1.0 冻结（2026-12-15）**。范围已按 2026-12-15 的推荐案拍板：
 > **V1c-MVP = A + C + D**；**不做**每插件在途队列（B）与签名/加密（E，推 V2）。
 > 实现头文件：`include/axk/execution/axk_cap.h`（追加）、`include/axk/comm/axk_ddcp_transport.h`（追加）、
 > 新头 `include/axk/comm/axk_ddcp_event.h`。ABI tag 升 **v1.2**。

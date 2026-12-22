@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.37-bl618-freertos`
-- VERSION：`beta-v0.0.37 720e49a 2026-12-22 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.6.3`
-- 归档 SHA256：`e446ec0726fad850922782963af3dfa3b4170b378face3a319ad2a23a6cb64b7`
+- 制品：`aipi-os-core-beta-v0.0.38-bl618-freertos`
+- VERSION：`beta-v0.0.38 c3489d7 2026-12-22 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.6.3`
+- 归档 SHA256：`3bbfd0fd542c4e017de8dbdfd45e0a7423276698365051144688c557cbeb1676`
 
 ## 导出符号（产品可调用）
 
@@ -192,8 +192,8 @@ axk_cap_report.c.obj:
 00000000 r hex.0
 
 axk_host_ctrl.c.obj:
-00000000 r CSWTCH.62
-00000000 r CSWTCH.64
+00000000 r CSWTCH.89
+00000000 r CSWTCH.91
 00000000 t axk_hc_append
 00000000 t axk_hc_dispatch
 00000000 t axk_hc_event_result_error
@@ -210,9 +210,14 @@ axk_host_ctrl.c.obj:
 00000000 T axk_host_ctrl_handle_json
 00000000 T axk_host_ctrl_handle_run
 00000000 T axk_host_ctrl_init
+00000000 T axk_host_ctrl_next_capability_report
 00000000 T axk_host_ctrl_period_ms
 00000000 T axk_host_ctrl_reboot_requested
+00000000 T axk_host_ctrl_set_cap_invoke
+00000000 T axk_host_ctrl_set_cap_report
 00000000 T axk_host_ctrl_set_runtime
+00000000 T axk_host_ctrl_start_capability_report
+00000000 r tbl.0
 
 axk_sched.c.obj:
 00000000 T axk_sched_add

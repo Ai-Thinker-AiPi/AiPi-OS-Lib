@@ -8,6 +8,7 @@
  * 产品 link 层把完整的一帧 0x02 JSON 或 0x01 `.run` 交进来，拿回要发的响应/事件。
  * `program.result` 是独立事件；`program.activate` 的 ack 只表示已确认待复位，
  * `device.reboot` 置位 `reboot_requested`，由产品在发送响应后执行复位。
+ * 也提供在线调试的 `cap.invoke`（回调分派）与 `capability.report`（分片事件）。
  */
 #ifndef AXK_HOST_CTRL_H
 #define AXK_HOST_CTRL_H
@@ -23,6 +24,15 @@
 
 /** @brief host-control 协议版本 */
 #define AXK_HOST_CTRL_PROTO_VER     1U
+
+/** @brief capability.report 原始分片的最大字节数（base64 后仍在单条 JSON 4KiB 内） */
+#define AXK_HOST_CTRL_REPORT_CHUNK  2048U
+
+/** @brief capability.report 单份 JSON 的最大字节数（W0 最坏 13,614 B + NUL） */
+#define AXK_HOST_CTRL_REPORT_MAX    13615U
+
+/** @brief source 字符串最大长度（含 NUL） */
+#define AXK_HOST_CTRL_SOURCE_MAX    24U
 
 /**
  * @brief run.status 的运行态（由产品运行态层调用 axk_host_ctrl_set_runtime 更新）
@@ -48,6 +58,34 @@ typedef struct axk_host_ctrl_runtime {
 } axk_host_ctrl_runtime_t;
 
 /**
+ * @brief cap.invoke 的产品侧分派回调
+ *
+ * @param[in]  user      注册时传入的上下文
+ * @param[in]  source    来源（"power"/"CH1" 等），不可为空
+ * @param[in]  plugin_id 插件编号
+ * @param[in]  cap_id    能力编号
+ * @param[in]  in        入参 value
+ * @param[out] out       返回值，不可为空
+ * @return     int32_t   AXK_OK 成功；其它值失败
+ */
+typedef int32_t (*axk_host_ctrl_cap_invoke_fn)(void *user, const char *source, uint8_t plugin_id,
+                                               uint8_t cap_id, int16_t in, int16_t *out);
+
+/**
+ * @brief capability.report 的来源提供器（按 index 枚举全部 source）
+ *
+ * @param[in]  user  注册时传入的上下文
+ * @param[in]  index 0 起的 source 序号；越界返回 AXK_ERROR 表示枚举结束
+ * @param[out] source 稳定的 source 字符串（不超过 AXK_HOST_CTRL_SOURCE_MAX-1）
+ * @param[out] buf    报告 JSON 缓冲（由 host_ctrl 提供，容量 cap）
+ * @param[in]  cap    buf 容量（AXK_HOST_CTRL_REPORT_MAX）
+ * @param[out] len    报告 JSON 字节数（不含 NUL）
+ * @return     int32_t AXK_OK 成功；AXK_ERROR 结束/失败
+ */
+typedef int32_t (*axk_host_ctrl_report_fn)(void *user, uint16_t index, const char **source,
+                                           char *buf, uint32_t cap, uint32_t *len);
+
+/**
  * @brief host-control 上下文（调用方静态分配；内部含 axk_prog_t 解码暂存，勿放窄栈）
  */
 typedef struct axk_host_ctrl {
@@ -61,6 +99,19 @@ typedef struct axk_host_ctrl {
     uint8_t                  runfile_version;   /**< 当前事务 runfile 版本（须为 2） */
     axk_host_ctrl_runtime_t  runtime;           /**< 产品运行态快照 */
     axk_prog_t               prog_scratch;      /**< decode 暂存，避免在栈上放大结构 */
+    axk_host_ctrl_cap_invoke_fn cap_invoke_fn;  /**< cap.invoke 分派回调，可空 */
+    void                    *cap_invoke_user;   /**< cap.invoke 回调上下文 */
+    axk_host_ctrl_report_fn  report_fn;         /**< capability.report 来源提供器，可空 */
+    void                    *report_user;       /**< report 回调上下文 */
+    uint8_t                  report_active;     /**< 1 = 有未完成报告枚举 */
+    uint16_t                 report_id;         /**< 当前 report 的编号（每份 +1） */
+    uint16_t                 report_index;      /**< 当前 source 序号 */
+    uint16_t                 report_seq;        /**< 当前分片序号 */
+    uint16_t                 report_total;      /**< 当前报告总分片数 */
+    uint32_t                 report_off;        /**< 当前分片起点 */
+    uint32_t                 report_len;        /**< 当前报告总字节数 */
+    char                     report_source[AXK_HOST_CTRL_SOURCE_MAX]; /**< 当前 source 副本 */
+    char                     report_buf[AXK_HOST_CTRL_REPORT_MAX];    /**< 报告 JSON 暂存 */
 } axk_host_ctrl_t;
 
 /**
@@ -135,5 +186,47 @@ void axk_host_ctrl_clear_reboot_requested(axk_host_ctrl_t *ctx);
  * @return    最近一次 prepare 的周期（0 表示尚未 prepare）
  */
 uint32_t axk_host_ctrl_period_ms(const axk_host_ctrl_t *ctx);
+
+/**
+ * @brief 注册 cap.invoke 的产品侧分派回调（传 NULL 取消）
+ *
+ * @param[in,out] ctx  上下文，不可为空
+ * @param[in]     fn   回调
+ * @param[in]     user 透传上下文
+ * @return        void
+ */
+void axk_host_ctrl_set_cap_invoke(axk_host_ctrl_t *ctx, axk_host_ctrl_cap_invoke_fn fn, void *user);
+
+/**
+ * @brief 注册 capability.report 的来源提供器（传 NULL 取消）
+ *
+ * @param[in,out] ctx  上下文，不可为空
+ * @param[in]     fn   提供器
+ * @param[in]     user 透传上下文
+ * @return        void
+ */
+void axk_host_ctrl_set_cap_report(axk_host_ctrl_t *ctx, axk_host_ctrl_report_fn fn, void *user);
+
+/**
+ * @brief 启动一次 capability.report 枚举（连接建立后自动调用，或由请求 op 触发）
+ *
+ * @param[in,out] ctx 上下文，不可为空
+ * @return        int32_t AXK_OK 已启动/正在枚举；AXK_ERROR 无 report 提供器
+ */
+int32_t axk_host_ctrl_start_capability_report(axk_host_ctrl_t *ctx);
+
+/**
+ * @brief 取 capability.report 的下一分片事件 JSON
+ *
+ * @param[in,out] ctx     上下文，不可为空
+ * @param[out]    out     JSON 事件缓冲，不可为空
+ * @param[in]     out_cap out 容量（含 NUL）
+ * @param[out]    out_len 事件字节数；为 0 表示本次枚举已完成
+ * @return        int32_t AXK_OK 成功（out_len=0 即结束）；AXK_ERROR 参数非法或 out 不足
+ * @note  返回的事件是一条独立 axk_link transfer 的 0x02 载荷（除 tag 外）；调用方应循环调用直到
+ *        out_len==0，再发其他控制响应。每片原始报告 ≤2048B，JSON 在 4097B 内。
+ */
+int32_t axk_host_ctrl_next_capability_report(axk_host_ctrl_t *ctx, char *out, uint32_t out_cap,
+                                             uint32_t *out_len);
 
 #endif /* AXK_HOST_CTRL_H */

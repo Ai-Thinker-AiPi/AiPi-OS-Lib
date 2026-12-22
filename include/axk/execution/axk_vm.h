@@ -4,7 +4,7 @@
  * @author  Ai-Thinker AiPi 团队
  * @date    2026-12-03
  *
- * 口径：9 个操作码的栈机，栈/变量/指令全部静态定长，无 malloc。
+ * 口径：10 个操作码的栈机（含通用比较 CMP），栈/变量/指令全部静态定长，无 malloc。
  */
 #ifndef AXK_VM_H
 #define AXK_VM_H
@@ -16,7 +16,7 @@
 #include "axk/execution/axk_prog.h"
 
 /**
- * @brief 操作码（9 个，数量与枚举自证）
+ * @brief 操作码（10 个，数量与枚举自证）
  */
 typedef enum axk_opcode {
     AXK_OP_HALT     = 0x00,     /**< 程序结束 */
@@ -28,8 +28,22 @@ typedef enum axk_opcode {
     AXK_OP_LOADVAR  = 0x06,     /**< 变量入栈，a 为变量下标 */
     AXK_OP_JMP      = 0x07,     /**< 无条件跳转，arg 为绝对指令下标 */
     AXK_OP_JZT      = 0x08,     /**< 栈顶为 0 则跳转，arg 为绝对指令下标 */
-    AXK_OP_LIMIT    = 0x09      /**< 操作码上界，非合法指令 */
+    AXK_OP_CMP      = 0x09,     /**< 通用比较：弹 rhs/lhs，压 0/1，arg 为 axk_cmp_mode_t */
+    AXK_OP_LIMIT    = 0x0A      /**< 操作码上界，非合法指令 */
 } axk_opcode_t;
+
+/**
+ * @brief AXK_OP_CMP 的比较方式（存放在 instr.arg）
+ */
+typedef enum axk_cmp_mode {
+    AXK_CMP_EQ      = 0,        /**< lhs == rhs */
+    AXK_CMP_NE      = 1,        /**< lhs != rhs */
+    AXK_CMP_LT      = 2,        /**< lhs < rhs（有符号） */
+    AXK_CMP_LE      = 3,        /**< lhs <= rhs（有符号） */
+    AXK_CMP_GT      = 4,        /**< lhs > rhs（有符号） */
+    AXK_CMP_GE      = 5,        /**< lhs >= rhs（有符号） */
+    AXK_CMP_LIMIT   = 6         /**< 比较方式上界，非合法值 */
+} axk_cmp_mode_t;
 
 /**
  * @brief 虚拟机执行上下文

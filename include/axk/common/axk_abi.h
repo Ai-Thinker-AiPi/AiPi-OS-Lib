@@ -48,6 +48,11 @@
  *   注意**没有**把 sizeof(axk_ddcp_transport_t) 纳入公式：它含 OSAL 互斥/信号量对象，其对齐随
  *   端口不同（host Linux 1632 / host FreeRTOS E1 1808）→ 纳入会让同一钉住值在跨宿主测试失败；
  *   transport 尺寸变化由头文件版本一起编译发现（含 DDCP v1.6 头）。
+ *
+ * 2026-12-22（W2 后指令集扩展，契约 v1.7）：常数 0x1A2B3C53 改为 0x1A2B3C54，加入
+ *   AXK_OP_CMP（opcode 0x09，arg 为比较方式）；旧 VM 会拒绝新 opcode，必须用新核/新头并重编。
+ *   同时纳入 sizeof(axk_host_ctrl_t)（W2 host-control 上下文，15,608 B）；`tests/test_abi.c` 钉住新值
+ *   0xDA9AEB44（host）。全部 `axk_instr_t` 布局不变。
  */
 #ifndef AXK_ABI_H
 #define AXK_ABI_H
@@ -63,6 +68,7 @@
 #include "axk/execution/axk_runfile.h"
 #include "axk/kernel/axk_osal.h"
 #include "axk/comm/axk_link.h"
+#include "axk/comm/axk_host_ctrl.h"
 #include "axk/comm/axk_ddcp_event.h"
 #include "axk/comm/axk_ddcp_transport.h"
 #include "axk/service/axk_diag.h"
@@ -83,7 +89,7 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C53u                                                     \
+    ((uint32_t)(0x1A2B3C54u                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \
@@ -124,6 +130,7 @@
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_manifest_t))                      \
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_manifest_page_t))                 \
                 ^ AXK_ABI_MIX(sizeof(axk_ddcp_manifest_iter_t))                 \
+                ^ AXK_ABI_MIX(sizeof(axk_host_ctrl_t))                          \
                 ^ AXK_ABI_MIX(AXK_QUEUE_ITEM_MAX)))
 
 /**
