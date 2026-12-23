@@ -56,6 +56,9 @@
  * 2026-12-22 晚（v1.8）：把 13,615B report 暂存移出 axk_host_ctrl_t（改为调用方传入，优先 PSRAM）；
  *   sizeof(axk_host_ctrl_t) 15,608→2,008，ABI tag v1.7 0xDA9AEB44→v1.8 **0x9FFB3064**（host）。
  *   新增 `axk_host_ctrl_set_report_buffer()`；须用新核/新头并重编。
+ *
+ * 2026-12-23（v1.9）：host_ctrl 增加 state.report（state_report_fn/kind）字段；sizeof 2,008→2,024，
+ *   ABI tag v1.8 0x9FFB3064→v1.9 **0x7A43AB54**（host）；新增 state 报告 API，须重编。
  */
 #ifndef AXK_ABI_H
 #define AXK_ABI_H

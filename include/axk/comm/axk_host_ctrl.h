@@ -85,6 +85,14 @@ typedef int32_t (*axk_host_ctrl_cap_invoke_fn)(void *user, const char *source, u
 typedef int32_t (*axk_host_ctrl_report_fn)(void *user, uint16_t index, const char **source,
                                            char *buf, uint32_t cap, uint32_t *len);
 
+/** @brief state.report 的来源提供器（按 index 枚举 source，返回仅含动态值的 state JSON） */
+typedef axk_host_ctrl_report_fn axk_host_ctrl_state_report_fn;
+
+/** @brief report_kind：capability.report 枚举中 */
+#define AXK_HOST_CTRL_REPORT_KIND_CAP   1U
+/** @brief report_kind：state.report 枚举中 */
+#define AXK_HOST_CTRL_REPORT_KIND_STATE 2U
+
 /**
  * @brief host-control 上下文（调用方静态分配；内部含 axk_prog_t 解码暂存，勿放窄栈）
  */
@@ -103,6 +111,9 @@ typedef struct axk_host_ctrl {
     void                    *cap_invoke_user;   /**< cap.invoke 回调上下文 */
     axk_host_ctrl_report_fn  report_fn;         /**< capability.report 来源提供器，可空 */
     void                    *report_user;       /**< report 回调上下文 */
+    axk_host_ctrl_state_report_fn state_report_fn; /**< state.report 来源提供器，可空 */
+    void                    *state_report_user; /**< state.report 回调上下文 */
+    uint8_t                  report_kind;       /**< 当前枚举类型：CAP/STATE；0=无 */
     uint8_t                  report_active;     /**< 1 = 有未完成报告枚举 */
     uint16_t                 report_id;         /**< 当前 report 的编号（每份 +1） */
     uint16_t                 report_index;      /**< 当前 source 序号 */
@@ -240,5 +251,39 @@ int32_t axk_host_ctrl_start_capability_report(axk_host_ctrl_t *ctx);
  */
 int32_t axk_host_ctrl_next_capability_report(axk_host_ctrl_t *ctx, char *out, uint32_t out_cap,
                                              uint32_t *out_len);
+
+/**
+ * @brief 注册 state.report 的来源提供器（传 NULL 取消）
+ *
+ * @param[in,out] ctx  上下文，不可为空
+ * @param[in]     fn   提供器；每 source 输出只含动态值（cap/arg/raw/valid/ts_ms/stale）的 JSON
+ * @param[in]     user 透传上下文
+ * @return        void
+ */
+void axk_host_ctrl_set_state_report(axk_host_ctrl_t *ctx, axk_host_ctrl_state_report_fn fn,
+                                    void *user);
+
+/**
+ * @brief 启动一次 state.report 枚举（state.request 触发，或连接后主动调用）
+ *
+ * @param[in,out] ctx 上下文，不可为空
+ * @return        int32_t AXK_OK 已启动/正在枚举；AXK_ERROR 参数非法、无提供器或未设置 report buffer
+ * @note 与 capability.report 共用调用方提供的 PSRAM report buffer 及 report_id 序号；同一时刻只跑一个枚举。
+ */
+int32_t axk_host_ctrl_start_state_report(axk_host_ctrl_t *ctx);
+
+/**
+ * @brief 取 state.report 的下一分片事件 JSON
+ *
+ * @param[in,out] ctx     上下文，不可为空
+ * @param[out]    out     JSON 事件缓冲，不可为空
+ * @param[in]     out_cap out 容量（含 NUL）
+ * @param[out]    out_len 事件字节数；0 表示本次枚举已完成
+ * @return        int32_t AXK_OK 成功（out_len=0 即结束）；AXK_ERROR 参数非法、类型不符或 out 不足
+ * @note  事件形状与 capability.report 相同分片规则：event="state.report"、type="axk.state.report"、
+ *        report_id/source/seq/total/offset/total_len/chunk(base64)。
+ */
+int32_t axk_host_ctrl_next_state_report(axk_host_ctrl_t *ctx, char *out, uint32_t out_cap,
+                                        uint32_t *out_len);
 
 #endif /* AXK_HOST_CTRL_H */
