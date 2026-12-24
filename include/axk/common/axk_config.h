@@ -26,6 +26,8 @@
 #define AXK_RUNFILE_VER_LEGACY  1
 /** @brief 运行文件格式版本：v2 = 末尾附 4 字节 CRC32（大端，覆盖其前所有字节） */
 #define AXK_RUNFILE_VER_CRC     2
+/** @brief 运行文件格式版本：v3 = v2 + 能力引用表携带通道绑定（4 元素/条） */
+#define AXK_RUNFILE_VER_CHANNEL 3
 /** @brief v2 尾部 CRC 长度 */
 #define AXK_RUNFILE_CRC_LEN     4U
 

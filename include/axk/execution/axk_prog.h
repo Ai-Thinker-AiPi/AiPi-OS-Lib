@@ -24,13 +24,38 @@ typedef struct axk_instr {
     int16_t     arg;            /**< 操作数 B：常量或绝对指令下标 */
 } axk_instr_t;
 
+/** @brief 能力引用通道绑定：未指定（v1/v2 旧格式；本地或唯一匹配时自动解析） */
+#define AXK_CAP_CH_AUTO         0U
+/** @brief 能力引用通道绑定：CH1（host-control source CH1） */
+#define AXK_CAP_CH_CH1          1U
+/** @brief 能力引用通道绑定：CH2 */
+#define AXK_CAP_CH_CH2          2U
+/** @brief 能力引用通道绑定：CH3 */
+#define AXK_CAP_CH_CH3          3U
+/** @brief 能力引用通道绑定：CH4 */
+#define AXK_CAP_CH_CH4          4U
+/** @brief 能力引用通道绑定：CH5 */
+#define AXK_CAP_CH_CH5          5U
+/** @brief 能力引用通道绑定：CH6 */
+#define AXK_CAP_CH_CH6          6U
+/** @brief 能力引用通道绑定：Power（host-control source power） */
+#define AXK_CAP_CH_POWER        7U
+/** @brief 通道绑定合法值上界 */
+#define AXK_CAP_CH_MAX          AXK_CAP_CH_POWER
+
 /**
- * @brief 能力引用表项：编译期由能力名解析出的主键
+ * @brief 能力引用表项：编译期由能力名解析出的主键与通道绑定
+ *
+ * @note channel=0（AXK_CAP_CH_AUTO）表示未显式绑定：
+ *       - v1/v2 运行文件没有该字段，解码后恒为 0；
+ *       - v3 起必须由编译器显式写入 1..6（CH1..CH6）或 7（Power），本地能力用 0。
+ *       v3 的多实例同型号插件必须各自带不同通道，路由层不得用“第一个命中”兜底。
  */
 typedef struct axk_cap_ref {
     uint8_t     plugin_id;                  /**< 插件编号 */
     uint8_t     cap_id;                     /**< 能力编号 */
     char        name[AXK_CAP_NAME_LEN];     /**< 人类可读别名，仅诊断用 */
+    uint8_t     channel;                    /**< 通道绑定，取值 AXK_CAP_CH_* */
 } axk_cap_ref_t;
 
 /**

@@ -82,6 +82,18 @@ int32_t axk_sched_add(axk_sched_t *s, const axk_prog_t *prog, uint32_t period_ms
 int32_t axk_sched_tick(axk_sched_t *s, uint32_t now_ms, axk_vm_cap_fn cap_fn, void *ctx);
 
 /**
+ * @brief 推进一次：执行所有到期程序（扩展能力回调，带 op/通道绑定）
+ *
+ * @param[in,out] s       实例，不可为空
+ * @param[in]     now_ms  当前时刻（毫秒，单调）
+ * @param[in]     cap_fn  扩展能力回调，可为空（程序若引用能力则会失败）
+ * @param[in]     ctx     `cap_fn` 的上下文
+ * @return        int32_t AXK_OK；AXK_ERROR 参数为空
+ * @note 与 axk_sched_tick 相同：同一 tick 内一个程序最多跑一次；失败计入 faults/last_diag。
+ */
+int32_t axk_sched_tick_ex(axk_sched_t *s, uint32_t now_ms, axk_vm_cap_ex_fn cap_fn, void *ctx);
+
+/**
  * @brief 取下一个到期时刻
  *
  * @param[in]  s 实例，不可为空

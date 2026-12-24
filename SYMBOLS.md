@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.42-bl618-freertos`
-- VERSION：`beta-v0.0.42 acf1279 2026-12-24 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.0.0`
-- 归档 SHA256：`00e0b2b4aec615495c1a3af30ea6a1849d6dec3d1a96740e0b73a290b8d1c61b`
+- 制品：`aipi-os-core-beta-v0.0.43-bl618-freertos`
+- VERSION：`beta-v0.0.43 c06c81d 2026-12-24 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.0.0`
+- 归档 SHA256：`cc36caaaf859c99cde945f76b92b90047bad486c4e5fd1d6dcb44deb7fe1510a`
 
 ## 导出符号（产品可调用）
 
@@ -32,10 +32,14 @@ axk_runfile.c.obj:
 00000000 b s_axk_rf_verifier
 
 axk_vm.c.obj:
-00000000 t axk_vm_call_cap.isra.0
+00000000 t axk_vm_call_cap
 00000000 T axk_vm_init
 00000000 T axk_vm_run
+00000000 T axk_vm_run_ex
+00000000 t axk_vm_run_impl
 00000000 T axk_vm_step
+00000000 T axk_vm_step_ex
+00000000 t axk_vm_step_impl
 
 axk_cap.c.obj:
 00000000 T axk_cap_bind_local
@@ -234,6 +238,8 @@ axk_sched.c.obj:
 00000000 T axk_sched_next_deadline
 00000000 T axk_sched_remove
 00000000 T axk_sched_tick
+00000000 T axk_sched_tick_ex
+00000000 t axk_sched_tick_impl.part.0
 
 axk_diag.c.obj:
 00000000 T axk_diag_beat
@@ -432,6 +438,7 @@ axk_host_ctrl.c.obj:
 axk_sched.c.obj:
          U axk_vm_init
          U axk_vm_run
+         U axk_vm_run_ex
          U memset
 
 axk_diag.c.obj:

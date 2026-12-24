@@ -104,7 +104,7 @@ typedef struct axk_host_ctrl {
     uint32_t                 file_len;          /**< 当前事务长度 */
     uint32_t                 file_crc32;        /**< 当前事务整文件 CRC32 */
     uint32_t                 period_ms;         /**< 最近 prepare 的周期（待产品持久化） */
-    uint8_t                  runfile_version;   /**< 当前事务 runfile 版本（须为 2） */
+    uint8_t                  runfile_version;   /**< 当前事务 runfile 版本（2 或 3） */
     axk_host_ctrl_runtime_t  runtime;           /**< 产品运行态快照 */
     axk_prog_t               prog_scratch;      /**< decode 暂存，避免在栈上放大结构 */
     axk_host_ctrl_cap_invoke_fn cap_invoke_fn;  /**< cap.invoke 分派回调，可空 */

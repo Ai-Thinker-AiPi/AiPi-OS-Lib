@@ -69,6 +69,29 @@ typedef struct axk_vm {
 typedef int32_t (*axk_vm_cap_fn)(void *ctx, uint8_t plugin_id, uint8_t cap_id, int16_t in, int16_t *out);
 
 /**
+ * @brief 扩展能力调用请求（带操作码与通道绑定）
+ */
+typedef struct axk_vm_cap_req {
+    uint8_t            op;      /**< 触发指令：AXK_OP_READ / AXK_OP_COMPUTE / AXK_OP_CALL */
+    const axk_cap_ref_t *ref;   /**< 能力引用表项，执行期间只读，不可为空 */
+    int16_t            in;      /**< 入参：READ 固定 0；COMPUTE/CALL 为弹栈值 */
+} axk_vm_cap_req_t;
+
+/**
+ * @brief 扩展能力回调：由运行时注入，携带操作码/通道绑定并可回传精确诊断码
+ *
+ * @param[in]  ctx  调用方上下文
+ * @param[in]  req  本次能力调用请求（op/ref/in），不可为空
+ * @param[out] out  出参，不可为空
+ * @param[out] diag 诊断码输出，不可为空；成功时调用方忽略，失败时可写
+ *                  AXK_DIAG_CAP_MISSING / AXK_DIAG_CAP_FAIL
+ * @return     int32_t AXK_OK 成功；其它值失败（未写 diag 时 VM 按 CAP_FAIL 上报）
+ * @note READ/COMPUTE 应读本地/缓存，不得在 VM tick 内阻塞握手；CALL 由运行时负责
+ *       串行化与超时。旧 axk_vm_cap_fn 仍可用（忽略 op/channel，失败一律 CAP_FAIL）。
+ */
+typedef int32_t (*axk_vm_cap_ex_fn)(void *ctx, const axk_vm_cap_req_t *req, int16_t *out, axk_diag_t *diag);
+
+/**
  * @brief 初始化虚拟机上下文
  *
  * @param[out] vm     待初始化的上下文，不可为空
@@ -96,6 +119,20 @@ int32_t axk_vm_init(axk_vm_t *vm, const axk_prog_t *prog);
 int32_t axk_vm_step(axk_vm_t *vm, axk_vm_cap_fn cap_fn, void *ctx, axk_diag_t *diag, uint8_t *halted);
 
 /**
+ * @brief 单步执行一条指令并传递 op/通道绑定（扩展能力回调）
+ *
+ * @param[in,out] vm      虚拟机上下文，不可为空
+ * @param[in]     cap_fn  扩展能力回调，可为空；为空时能力指令判 CAP_MISSING
+ * @param[in]     ctx     透传给 cap_fn 的上下文
+ * @param[out]    diag    诊断码输出，可为空
+ * @param[out]    halted  是否已执行到 HALT，不可为空
+ * @return        int32_t AXK_OK 成功；AXK_ERROR 失败
+ * @note 其余语义与 axk_vm_step 一致；回调可写精确诊断码，未写时按 CAP_FAIL。
+ */
+int32_t axk_vm_step_ex(axk_vm_t *vm, axk_vm_cap_ex_fn cap_fn, void *ctx, axk_diag_t *diag,
+                       uint8_t *halted);
+
+/**
  * @brief 解释执行程序，直到 HALT 或故障
  *
  * @param[in,out] vm      虚拟机上下文，不可为空
@@ -108,5 +145,17 @@ int32_t axk_vm_step(axk_vm_t *vm, axk_vm_cap_fn cap_fn, void *ctx, axk_diag_t *d
  * @note  失败即中止并上报，不静默跳过；对应当前口径 COMPUTE 消费 1 个入参
  */
 int32_t axk_vm_run(axk_vm_t *vm, axk_vm_cap_fn cap_fn, void *ctx, axk_diag_t *diag);
+
+/**
+ * @brief 解释执行程序到 HALT 或故障（扩展能力回调，带 op/通道绑定）
+ *
+ * @param[in,out] vm      虚拟机上下文，不可为空
+ * @param[in]     cap_fn  扩展能力回调，可为空
+ * @param[in]     ctx     透传上下文
+ * @param[out]    diag    诊断码输出，可为空
+ * @return        int32_t AXK_OK 正常 HALT；AXK_ERROR 能力缺失/失败或 VM 故障
+ * @see axk_vm_run
+ */
+int32_t axk_vm_run_ex(axk_vm_t *vm, axk_vm_cap_ex_fn cap_fn, void *ctx, axk_diag_t *diag);
 
 #endif /* AXK_VM_H */

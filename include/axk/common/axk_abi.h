@@ -59,6 +59,10 @@
  *
  * 2026-12-23（v1.9）：host_ctrl 增加 state.report（state_report_fn/kind）字段；sizeof 2,008→2,024，
  *   ABI tag v1.8 0x9FFB3064→v1.9 **0x7A43AB54**（host）；新增 state 报告 API，须重编。
+ *
+ * 2026-12-24（v1.10，issue #4）：axk_cap_ref_t 追加 channel（26→27 B），axk_prog_t 随之增大；
+ *   AXK-RUN v3 扩展能力引用表、VM 扩展能力回调带 op/通道与精确诊断码。ABI base 常量 →0x1A2B3C55；
+ *   旧核/旧头不识别 runfile v3，消费侧必须整包替换重编。
  */
 #ifndef AXK_ABI_H
 #define AXK_ABI_H
@@ -95,7 +99,7 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C54u                                                     \
+    ((uint32_t)(0x1A2B3C55u                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \
