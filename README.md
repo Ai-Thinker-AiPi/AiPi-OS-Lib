@@ -1,74 +1,85 @@
-# AiPi-OS Lib —— 制品仓（公开）
+<p align="left">
+  <a href="README.zh.md"><img src="https://img.shields.io/badge/lang-%E4%B8%AD%E6%96%87-d73a4a?style=flat-square" alt="中文"></a>
+</p>
 
-本仓**只放制品，不放源码**。内容由内核私有仓 [`AiPi-OS`](https://github.com/Ai-Thinker-AiPi/AiPi-OS) 出包后同步而来，逐字节一致；作用是让**公开仓与外部 CI 也能通过 git submodule 同步**（私有仓的 Release 外部读不到）。
+<p align="center">
+  <img src="https://github.com/Ai-Thinker-AiPi/.github/raw/main/profile/assets/logo-aipi-dark.png" alt="Ai-Thinker AiPi" width="420">
+</p>
 
-> **公开 ≠ 开源。** 制品是专有软件，许可见 [LICENSE](LICENSE)：可随产品固件编译、可只读引用，**不得反编译、不得单独再分发**。
+<h1 align="center">AiPi-OS-Lib</h1>
 
-## 版本
+<p align="center"><em>Public artefact distribution for AiPi-OS</em></p>
 
-| 版本 tag | 目标 | 库 |
-|---|---|---|
-| `aipi-os-beta-v0.0.1` | `bl618-freertos`（BL618DG / FreeRTOS / AP 核） | `lib/libaxk_core.a` |
+---
 
-一个 tag 就是一份完整制品；**升级 = 换 tag**，不要在仓内改任何文件。
+**Prebuilt artefacts only; no kernel source.** This repository is populated from the private kernel repository [`AiPi-OS`](https://github.com/Ai-Thinker-AiPi/AiPi-OS). Each tagged release is copied from its release package, byte for byte, so consumers and external CI can pull the delivered library, headers, frozen config and contracts through a git submodule.
 
-## 内容
+> **Public does not mean open source.** The artefacts are proprietary software; see [LICENSE](LICENSE). They may be linked into product firmware and shipped with products — including volume production and commercial sales — free of charge. Not permitted: reverse engineering the binary, redistributing the artefacts as a standalone SDK or component package, or redistributing the kernel source.
+
+## 1. Latest release
+
+| Field | Value |
+|---|---|
+| Distribution tag | `aipi-os-beta-v0.0.42` |
+| Kernel commit | `acf1279` |
+| DDCP | `v1.0.0` |
+| SDK | `v2.3.41` |
+| ABI tag | `v1.9 = 0x7A43AB54` |
+| Target | `bl618-freertos` (BL618DG / FreeRTOS / AP core) |
+
+One tag is one complete artefact. The authoritative values live in `VERSION` and `VERSION.json`; browse the repository Releases for all tags. Upgrade by changing the tag — do not edit any file in this repository.
+
+## 2. Contents
 
 ```
-lib/libaxk_core.a          内核静态库（装载器 / VM / 能力表 / ABI 标记 / 事件 / 邮箱 / 内存池）
-include/axk/**             公共头文件（common / execution / kernel / platform）
-config/axk_config.h        冻结的端口配置（OPQ 88/88/96/96、任务 6、队列 8、定时器 8）
-port_sample/               平台适配层示例（g_axk_port 9 函数 + g_axk_osal 31 接口 + CMake 头文件查找）
-VERSION · MANIFEST.json · SYMBOLS.md · LICENSE
+lib/libaxk_core.a        core static library (loader / VM / capability table / ABI tag / events / mailboxes / memory pool)
+include/axk/**           public headers (common, execution, comm, kernel, platform, service, packages)
+config/axk_config.h      frozen port configuration
+port_sample/             platform adaptation reference (g_axk_port 9 functions + g_axk_osal 31 interfaces + CMake discovery)
+bench/rt/                real-time benchmark source
+docs/                    public contracts (porting, host link, state/param, console/logdump, ...)
+LICENSES/                third-party notices (AiPi-Magic-DDCP MIT + version stamp)
+VERSION · VERSION.json · MANIFEST.json · SYMBOLS.md · LICENSE
 ```
 
-**`port_sample/` 怎么用**
+The library contains the bytecode loader/VM, capability registry, scheduler, event/mailbox IPC, memory pools, diagnostics/persistence and DDCP transport glue. Task and platform adaptation is supplied by the consumer through `g_axk_osal` / `g_axk_port`; this repository ships only `port_sample/` as a reference. The DDCP message-layer headers (MIT) are included under `include/axk/comm/`; see `LICENSES/` for their notice and version stamp. For a new platform layer, copy `port_sample/` and follow its README: include headers from `include/` rather than copying them. `port_sample/CMakeLists.txt` discovers the headers with `find_path` and fails with a `FATAL_ERROR` naming the required include directory; each `.c` adds a `__has_include` guard as a second check.
+
+## 3. Usage as a submodule
 
 ```bash
-cp -r libs/axk/port_sample port          # 拷成自己的适配层
-# 逐个填 TODO；头文件从 libs/axk/include 取，不要自己抄一份
-```
+# First integration: pin a tag, do not follow main
+git submodule add https://github.com/Ai-Thinker-AiPi/AiPi-OS-Lib.git libs/aipi-os
+git -C libs/aipi-os checkout aipi-os-beta-v0.0.42
+git add .gitmodules libs/aipi-os && git commit -m "chore(axk): add AiPi-OS beta-v0.0.42"
 
-头文件查找是两级的：`port_sample/CMakeLists.txt` 用 `find_path` 依次探测
-`../include`、`../libs/axk/include`，找不到直接 `FATAL_ERROR` 报"该放哪"；
-每个 `.c` 顶部再用 `__has_include` 兜底，缺头文件时 `#error` 指出该加哪个 `-I`。
+# Upgrade
+git -C libs/aipi-os fetch --tags
+git -C libs/aipi-os checkout aipi-os-beta-vX.Y.Z
+git add libs/aipi-os && git commit -m "chore(axk): bump AiPi-OS to <tag>"
 
-## 用法：作为 submodule
-
-```bash
-# 首次接入（钉 tag，不跟 main）
-git submodule add https://github.com/Ai-Thinker-AiPi/AiPi-OS-Lib.git libs/axk
-git -C libs/axk checkout aipi-os-beta-v0.0.1
-git add .gitmodules libs/axk && git commit -m "chore(axk): 引入 AiPi-OS beta-v0.0.1"
-```
-
-升级：
-
-```bash
-git -C libs/axk fetch --tags && git -C libs/axk checkout aipi-os-v0.1.0
-git add libs/axk && git commit -m "chore(axk): bump to v0.1.0"
-```
-
-新同事 / CI：
-
-```bash
+# New teammate / CI
 git submodule update --init --recursive
 ```
 
-## 文档
+Pin a tag or commit in product repositories; do not track a floating `master` in production.
 
-| 语言 | 文档 |
+## 4. Verification
+
+- **Product sync:** `MANIFEST.json` carries a SHA-256 for every file. The consumer's preflight and `axk-sync.py --check` compare the target directory file by file; a mismatch is an error.
+- **Release zip:** verify the published zip against its `.sha256` file before unpacking.
+- **Version tuple:** compare `VERSION` / `VERSION.json` (lib tag, kernel commit, DDCP tag, SDK, toolchain). For this release the key values are `sdk=v2.3.41`, `ddcp=v1.0.0`, `ABI tag v1.9 = 0x7A43AB54`, `gcc 14.3.0`, `RVC, double-float ABI` and `-fshort-enums`. Any mismatch means the wrong artefact.
+
+## 5. Documents
+
+| Language | Document |
 |---|---|
-| 中文 | [docs/porting.zh.md](docs/porting.zh.md) —— 适配说明：两张契约表、实现要点、头文件查找、验收清单 |
-| English | [docs/porting.md](docs/porting.md) —— Porting guide |
+| Chinese | [docs/porting.zh.md](docs/porting.zh.md) — porting guide: interface tables, implementation notes, header lookup, acceptance checklist |
+| English | [docs/porting.md](docs/porting.md) — porting guide |
 
-## 校验
+Other public contracts shipped in `docs/`: `host-link.md` (host link protocol), `state-param-contract.md` (state and persisted parameters), `console-logdump-contract.md`, `exec-pluginless-test-plan.md`, `v1c-contract.md`, `board-test-m5-m6.md`. The kernel source, issue tracker and development rules are in the upstream [AiPi-OS repository](https://github.com/Ai-Thinker-AiPi/AiPi-OS).
 
-- `MANIFEST.json` 里每个文件都有 SHA256，产品仓 `tools/preflight.py` 会自动逐文件比对；
-- 关键判据：`sdk=v2.3.40`、`abi=RVC, double-float ABI`、`GCC 14.3.0`、`-fshort-enums`——任一不符就是编错了。
+## 6. Boundaries
 
-## 边界
-
-1. 本仓**不接受**代码改动或 PR（制品只能由内核仓出包生成）；
-2. 不在本仓手改 `.a`、头文件或 `config/axk_config.h`——`MANIFEST.json` 会当场抓出来；
-3. 平台层（`g_axk_osal` / `g_axk_port`）不在本仓，由产品仓实现（或将来由平台源码包提供）。
+1. This repository accepts no code changes or pull requests — artefacts are generated only by the kernel repository's release process.
+2. Do not hand-edit the `.a`, headers or `config/axk_config.h`; `MANIFEST.json` will catch the mismatch.
+3. The library is the core binary only. The platform adaptation implementation (`g_axk_osal` / `g_axk_port`) belongs to the product repository or platform source package; `port_sample/` here is only a reference.
