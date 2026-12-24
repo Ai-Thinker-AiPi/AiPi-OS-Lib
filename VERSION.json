@@ -1,8 +1,8 @@
 {
-  "lib_tag": "beta-v0.0.41",
-  "kernel_commit": "f7d7e4c",
-  "ddcp_tag": "v1.6.3",
+  "lib_tag": "beta-v0.0.42",
+  "kernel_commit": "acf1279",
+  "ddcp_tag": "v1.0.0",
   "sdk": "v2.3.41",
-  "built": "2026-12-23",
+  "built": "2026-12-24",
   "toolchain": "gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0"
 }
