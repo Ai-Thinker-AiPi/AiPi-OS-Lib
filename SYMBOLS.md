@@ -1,8 +1,8 @@
 # SYMBOLS（由 tools/make_release.py 生成）
 
-- 制品：`aipi-os-core-beta-v0.0.43-bl618-freertos`
-- VERSION：`beta-v0.0.43 c06c81d 2026-12-24 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.0.0`
-- 归档 SHA256：`cc36caaaf859c99cde945f76b92b90047bad486c4e5fd1d6dcb44deb7fe1510a`
+- 制品：`aipi-os-core-beta-v0.0.44-bl618-freertos`
+- VERSION：`beta-v0.0.44 69effcf 2026-12-28 gcc 14.3.0 + picolibc rv32imafdc_zicsr_zifencei ilp32d short-enums log=0 sdk=v2.3.41 ddcp=v1.0.0`
+- 归档 SHA256：`54021c7164b9f2a97c4a3e4f86454520b23d63f6451c718f20c66fce0c4fcc6d`
 
 ## 导出符号（产品可调用）
 
@@ -34,6 +34,8 @@ axk_runfile.c.obj:
 axk_vm.c.obj:
 00000000 t axk_vm_call_cap
 00000000 T axk_vm_init
+00000000 t axk_vm_push
+00000000 T axk_vm_rewind
 00000000 T axk_vm_run
 00000000 T axk_vm_run_ex
 00000000 t axk_vm_run_impl
@@ -200,8 +202,8 @@ axk_cap_report.c.obj:
 00000000 r prefix.0
 
 axk_host_ctrl.c.obj:
-00000000 r CSWTCH.90
 00000000 r CSWTCH.92
+00000000 r CSWTCH.94
 00000000 t axk_hc_append
 00000000 t axk_hc_dispatch
 00000000 t axk_hc_event_result_error
@@ -234,12 +236,15 @@ axk_host_ctrl.c.obj:
 
 axk_sched.c.obj:
 00000000 T axk_sched_add
+00000000 t axk_sched_dispatch
 00000000 T axk_sched_init
 00000000 T axk_sched_next_deadline
+00000000 t axk_sched_realign
 00000000 T axk_sched_remove
 00000000 T axk_sched_tick
 00000000 T axk_sched_tick_ex
 00000000 t axk_sched_tick_impl.part.0
+00000000 T axk_sched_trigger
 
 axk_diag.c.obj:
 00000000 T axk_diag_beat
@@ -437,6 +442,7 @@ axk_host_ctrl.c.obj:
 
 axk_sched.c.obj:
          U axk_vm_init
+         U axk_vm_rewind
          U axk_vm_run
          U axk_vm_run_ex
          U memset

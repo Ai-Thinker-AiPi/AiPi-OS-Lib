@@ -59,6 +59,18 @@ typedef struct axk_cap_ref {
 } axk_cap_ref_t;
 
 /**
+ * @brief v4 事件触发描述：一条匹配规则 [plugin_id, cap_id, channel]
+ *
+ * @note channel 取值 AXK_CAP_CH_*：0 表示不限定来源（只按 plugin_id + cap_id 匹配），
+ *       1..6 = CH1..CH6，7 = Power。事件匹配是边沿语义：一次触发通知最多唤醒一次执行。
+ */
+typedef struct axk_trig_ref {
+    uint8_t     plugin_id;                  /**< 插件编号 */
+    uint8_t     cap_id;                     /**< 能力（事件）编号 */
+    uint8_t     channel;                    /**< 来源通道，0=不限，取值 AXK_CAP_CH_* */
+} axk_trig_ref_t;
+
+/**
  * @brief 运行文件解码后的常驻结构
  */
 typedef struct axk_prog {
@@ -67,6 +79,8 @@ typedef struct axk_prog {
     axk_instr_t     instr[AXK_IR_MAX];                  /**< 指令序列 */
     uint16_t        cap_cnt;                            /**< 有效能力引用条数 */
     axk_cap_ref_t   cap_ref[AXK_PROG_CAP_MAX];          /**< 能力引用表 */
+    uint16_t        trig_cnt;                           /**< v4 有效触发描述条数（v1..v3 恒为 0） */
+    axk_trig_ref_t  trig[AXK_TRIG_MAX];                 /**< v4 事件触发表 */
 } axk_prog_t;
 
 /**
@@ -78,7 +92,10 @@ typedef struct axk_prog {
  *              - AXK_OK: 通过
  *              - AXK_ERROR: 参数为空、版本不符、条数为零或超上限
  *              - AXK_ERROR: 非法操作码、跳转目标越界、能力下标或变量下标越界
+ *              - AXK_ERROR: WAIT/TIME 出现在 v1..v3、触发通道越界或触发条数超上限
  * @note  对应技术定稿 §9：跳转越界必须在解码期拒绝，不得进入 VM
+ *        v4（AXK_RUNFILE_VER_RULE）才允许 AXK_OP_WAIT / AXK_OP_TIME 与非空触发表；
+ *        v1..v3 必须保持 trig_cnt == 0，操作码集合与旧行为不变。
  * @see   axk_prog_decode
  */
 int32_t axk_prog_validate(const axk_prog_t *prog, axk_diag_t *diag);

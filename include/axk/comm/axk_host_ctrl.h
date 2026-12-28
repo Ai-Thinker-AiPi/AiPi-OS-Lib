@@ -103,8 +103,8 @@ typedef struct axk_host_ctrl {
     uint16_t                 transfer_id;       /**< 当前事务的 axk_link xfer_id */
     uint32_t                 file_len;          /**< 当前事务长度 */
     uint32_t                 file_crc32;        /**< 当前事务整文件 CRC32 */
-    uint32_t                 period_ms;         /**< 最近 prepare 的周期（待产品持久化） */
-    uint8_t                  runfile_version;   /**< 当前事务 runfile 版本（2 或 3） */
+    uint32_t                 period_ms;         /**< 最近 prepare 的周期（v4 可 0=仅事件触发；待产品持久化） */
+    uint8_t                  runfile_version;   /**< 当前事务 runfile 版本（2 / 3 / 4） */
     axk_host_ctrl_runtime_t  runtime;           /**< 产品运行态快照 */
     axk_prog_t               prog_scratch;      /**< decode 暂存，避免在栈上放大结构 */
     axk_host_ctrl_cap_invoke_fn cap_invoke_fn;  /**< cap.invoke 分派回调，可空 */
@@ -195,7 +195,7 @@ void axk_host_ctrl_clear_reboot_requested(axk_host_ctrl_t *ctx);
  * @brief 读取最近一次 program.prepare 的 period_ms
  *
  * @param[in] ctx 上下文，不可为空
- * @return    最近一次 prepare 的周期（0 表示尚未 prepare）
+ * @return    最近一次 prepare 的周期（0 表示尚未 prepare，或 v4 事件触发型未给 period_ms）
  */
 uint32_t axk_host_ctrl_period_ms(const axk_host_ctrl_t *ctx);
 

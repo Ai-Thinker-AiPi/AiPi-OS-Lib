@@ -28,6 +28,8 @@
 #define AXK_RUNFILE_VER_CRC     2
 /** @brief 运行文件格式版本：v3 = v2 + 能力引用表携带通道绑定（4 元素/条） */
 #define AXK_RUNFILE_VER_CHANNEL 3
+/** @brief 运行文件格式版本：v4 = v3 + 跨周期状态/非阻塞 WAIT/时间指令/触发描述（"trig" 键） */
+#define AXK_RUNFILE_VER_RULE    4
 /** @brief v2 尾部 CRC 长度 */
 #define AXK_RUNFILE_CRC_LEN     4U
 
@@ -42,6 +44,9 @@
 
 /** @brief 单程序能力引用表容量 */
 #define AXK_PROG_CAP_MAX        32
+
+/** @brief v4 单程序事件触发表容量（每条 [plugin_id, cap_id, channel]） */
+#define AXK_TRIG_MAX            8
 
 /** @brief 运行时能力注册表容量 */
 #define AXK_DESC_MAX            64

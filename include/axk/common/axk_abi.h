@@ -63,6 +63,12 @@
  * 2026-12-24（v1.10，issue #4）：axk_cap_ref_t 追加 channel（26→27 B），axk_prog_t 随之增大；
  *   AXK-RUN v3 扩展能力引用表、VM 扩展能力回调带 op/通道与精确诊断码。ABI base 常量 →0x1A2B3C55；
  *   旧核/旧头不识别 runfile v3，消费侧必须整包替换重编。
+ *
+ * 2026-12-28（v1.11，issue #1/#2）：AXK-RUN v4（AXK_RUNFILE_VER_RULE=4）追加触发表 trig/trig_cnt；
+ *   axk_vm_t 追加 now_ms/wake_ms/state（WAIT 挂起与时间基准），axk_prog_t 1894→1920 B、
+ *   axk_vm_t 72→120 B、axk_host_ctrl_t 2056→2080 B（host）；指令集新增 WAIT(0x0A)/TIME(0x0B)。
+ *   ABI base 常量 →0x1A2B3C56，并把 axk_trig_ref_t 与 AXK_TRIG_MAX 纳入公式；旧核不认 v4，
+ *   消费侧必须整包替换头/库并重编。
  */
 #ifndef AXK_ABI_H
 #define AXK_ABI_H
@@ -99,12 +105,13 @@
  * 与容量上限（AXK_MAX_*）。
  */
 #define AXK_ABI_TAG                                                             \
-    ((uint32_t)(0x1A2B3C55u                                                     \
+    ((uint32_t)(0x1A2B3C56u                                                     \
                 ^ AXK_ABI_MIX(sizeof(axk_mutex_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_sem_t))                                \
                 ^ AXK_ABI_MIX(sizeof(axk_queue_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_timer_t))                              \
                 ^ AXK_ABI_MIX(sizeof(axk_prog_t))                               \
+                ^ AXK_ABI_MIX(sizeof(axk_trig_ref_t))                           \
                 ^ AXK_ABI_MIX(sizeof(axk_vm_t))                                 \
                 ^ AXK_ABI_MIX(sizeof(axk_cap_reg_t))                            \
                 ^ AXK_ABI_MIX(sizeof(axk_diag_t))                               \
@@ -114,6 +121,7 @@
                 ^ AXK_ABI_MIX(AXK_STACK_MAX)                                    \
                 ^ AXK_ABI_MIX(AXK_VAR_MAX)                                      \
                 ^ AXK_ABI_MIX(AXK_PROG_CAP_MAX)                                 \
+                ^ AXK_ABI_MIX(AXK_TRIG_MAX)                                     \
                 ^ AXK_ABI_MIX(AXK_DESC_MAX)                                     \
                 ^ AXK_ABI_MIX(AXK_CAP_NAME_LEN)                                 \
                 ^ AXK_ABI_MIX(AXK_MUTEX_OPQ)                                    \
